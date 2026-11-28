@@ -2,7 +2,7 @@
 
 按 RFC-0024「版本」：PATCH 不改规范性内容；MINOR 只增或写死以前不作规定的行为；MAJOR 改已经写明的行为、删除或线上不兼容。`v1.0.0` 之前的 rc 之间允许任何改动。每条注明对应的 XiHan.Framework ADR。
 
-## 未发布
+## v1.0.0-rc.4（2026-11-29）
 
 - MAJOR（`v1.0.0` 之前允许）：RFC-0013「领导选举」与 RFC-0001「孤立的代理项」写明调度的节点 ID 与 Kubernetes 的持有者标识拒收孤立的代理项，构造选项或从配置读取即启动失败（ADR-0348）。
 - MINOR：`plugin/invocation.md` §5 写明 SDK 回调宿主之前核对写进 `metadata` 的 Baggage 值，有孤立的代理项（字节串的实现里是不合法的 UTF-8）即不发请求，结果是 `PLUGINS_UNEXPECTED_001` + `plugins.process.failed`，`reason` 与宿主一侧相同，排在截止时间之后、载荷与 `data` 的编码之前；`plugin-messages.json` 登记这条 `reason`（两个方向）（ADR-0347）。
