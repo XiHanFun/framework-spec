@@ -1473,3 +1473,79 @@ func AIProviderDefaults() (AIProviderDefaultVectors, error) {
 func AIPromptTemplates() (AIPromptTemplateVectors, error) {
 	return typed[AIPromptTemplateVectors]()
 }
+
+// RateLimitLimitCase 是一条额度样例：PeriodMicroseconds 是周期按微秒向下取整后的值，Burst 为 nil 即缺省（等于 PermitLimit）。
+// 合法样例另有补充间隔 IntervalMicroseconds（T = floor(period / permitLimit)）与生效的 BurstPermits；不合法样例没有这两项。
+type RateLimitLimitCase struct {
+	Name                 string `json:"name"`
+	PermitLimit          int64  `json:"permitLimit"`
+	PeriodMicroseconds   int64  `json:"periodMicroseconds"`
+	Burst                *int64 `json:"burst"`
+	IntervalMicroseconds int64  `json:"intervalMicroseconds"`
+	BurstPermits         int64  `json:"burstPermits"`
+}
+
+// RateLimitLimitSet 是额度必须接受与必须拒绝的样例。
+type RateLimitLimitSet struct {
+	Valid   []RateLimitLimitCase `json:"valid"`
+	Invalid []RateLimitLimitCase `json:"invalid"`
+}
+
+// RateLimitStep 是判定序列里的一次取许可：At 是相对序列起点的时刻，RetryAfter 与 ResetAfter 都以微秒计。
+type RateLimitStep struct {
+	At         int64 `json:"at"`
+	Permits    int64 `json:"permits"`
+	Allowed    bool  `json:"allowed"`
+	Remaining  int64 `json:"remaining"`
+	RetryAfter int64 `json:"retryAfter"`
+	ResetAfter int64 `json:"resetAfter"`
+}
+
+// RateLimitSequence 是一个分区上从没有记录开始的判定序列；InvalidPermits 是这个额度下必须拒绝的许可数。
+type RateLimitSequence struct {
+	Name               string          `json:"name"`
+	PermitLimit        int64           `json:"permitLimit"`
+	PeriodMicroseconds int64           `json:"periodMicroseconds"`
+	Burst              *int64          `json:"burst"`
+	InvalidPermits     []int64         `json:"invalidPermits"`
+	Steps              []RateLimitStep `json:"steps"`
+}
+
+// RateLimitAddressCase 是 address 维度的归一化：Input 是对端地址，Value 是写进规范串的值。
+type RateLimitAddressCase struct {
+	Name  string `json:"name"`
+	Input string `json:"input"`
+	Value string `json:"value"`
+}
+
+// RateLimitPrincipal 是 principal 维度的两个字段：认证方案与主体 ID。
+type RateLimitPrincipal struct {
+	Scheme string `json:"scheme"`
+	ID     string `json:"id"`
+}
+
+// RateLimitPartitionCase 是一次分区键的派生：维度为 nil 表示规则不按它分区；Canonical 是规范串，Key 是分区键。
+type RateLimitPartitionCase struct {
+	Name      string              `json:"name"`
+	Rule      string              `json:"rule"`
+	Operation *string             `json:"operation"`
+	Address   *string             `json:"address"`
+	Tenant    *string             `json:"tenant"`
+	Principal *RateLimitPrincipal `json:"principal"`
+	Canonical string              `json:"canonical"`
+	Key       string              `json:"key"`
+}
+
+// RateLimitVectors 对应 caching/rate-limits.json（RFC-0006「限流」，ADR-0361）：额度的合法与不合法样例、GCRA 的判定序列、
+// 来源地址的归一化与分区键的派生。
+type RateLimitVectors struct {
+	Limits     RateLimitLimitSet        `json:"limits"`
+	Sequences  []RateLimitSequence      `json:"sequences"`
+	Addresses  []RateLimitAddressCase   `json:"addresses"`
+	Partitions []RateLimitPartitionCase `json:"partitions"`
+}
+
+// RateLimits 读取限流的向量。
+func RateLimits() (RateLimitVectors, error) {
+	return typed[RateLimitVectors]()
+}

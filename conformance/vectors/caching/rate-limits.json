@@ -1,0 +1,235 @@
+{
+  "$comment": "限流（RFC-0006「限流」，ADR-0361）。limits 是额度的合法与不合法样例：periodMicroseconds 是周期按微秒向下取整后的值，burst 为 null 即缺省（等于 permitLimit），合法样例的 intervalMicroseconds 是补充间隔 T = floor(period / permitLimit)，burstPermits 是生效的 Burst；不合法的必须在构造额度时拒绝。sequences 是 GCRA 的判定序列：每条从没有记录的分区开始，steps 按顺序在同一个分区上取许可，at 是相对序列起点的时刻（微秒，不减），retryAfter 与 resetAfter 也以微秒计；invalidPermits 是这个额度下必须拒绝的许可数。addresses 是 address 维度的值：input 是 InvocationOrigin.RemoteAddress，value 是归一化后写进规范串的值。partitions 是分区键的派生：rule 是规则名，operation、address、tenant 是这几个维度的值，principal 是认证方案与 ID，为 null 表示规则不按这个维度分区；canonical 是规范串，key 是分区键 ratelimit:<规则名>:<规范串 UTF-8 编码的 SHA-256，不带填充的 base64url>。期望值按 RFC-0006 的公式手算，再由 Go 一致性模块的测试与 .NET 参考实现各自核对。",
+  "limits": {
+    "valid": [
+      {
+        "name": "最短周期一毫秒",
+        "permitLimit": 1,
+        "periodMicroseconds": 1000,
+        "burst": null,
+        "intervalMicroseconds": 1000,
+        "burstPermits": 1
+      },
+      {
+        "name": "补充间隔恰好一微秒",
+        "permitLimit": 1000000,
+        "periodMicroseconds": 1000000,
+        "burst": null,
+        "intervalMicroseconds": 1,
+        "burstPermits": 1000000
+      },
+      {
+        "name": "周期除不尽时向下取整",
+        "permitLimit": 3,
+        "periodMicroseconds": 1000000,
+        "burst": 3,
+        "intervalMicroseconds": 333333,
+        "burstPermits": 3
+      },
+      {
+        "name": "最长周期二十四小时",
+        "permitLimit": 10,
+        "periodMicroseconds": 86400000000,
+        "burst": null,
+        "intervalMicroseconds": 8640000000,
+        "burstPermits": 10
+      },
+      {
+        "name": "Burst 小于 PermitLimit",
+        "permitLimit": 10,
+        "periodMicroseconds": 1000000,
+        "burst": 4,
+        "intervalMicroseconds": 100000,
+        "burstPermits": 4
+      }
+    ],
+    "invalid": [
+      {
+        "name": "PermitLimit 为 0",
+        "permitLimit": 0,
+        "periodMicroseconds": 1000000,
+        "burst": null
+      },
+      {
+        "name": "周期短于一毫秒",
+        "permitLimit": 1,
+        "periodMicroseconds": 999,
+        "burst": null
+      },
+      {
+        "name": "周期长于二十四小时",
+        "permitLimit": 1,
+        "periodMicroseconds": 86400000001,
+        "burst": null
+      },
+      {
+        "name": "补充间隔不足一微秒",
+        "permitLimit": 1000001,
+        "periodMicroseconds": 1000000,
+        "burst": null
+      },
+      {
+        "name": "Burst 为 0",
+        "permitLimit": 3,
+        "periodMicroseconds": 1000000,
+        "burst": 0
+      },
+      {
+        "name": "Burst 大于 PermitLimit",
+        "permitLimit": 3,
+        "periodMicroseconds": 1000000,
+        "burst": 4
+      }
+    ]
+  },
+  "sequences": [
+    {
+      "name": "从空开始放行 Burst 个，之后每过一个间隔补一个",
+      "permitLimit": 3,
+      "periodMicroseconds": 3000000,
+      "burst": 3,
+      "invalidPermits": [0, 4],
+      "steps": [
+        { "at": 0, "permits": 1, "allowed": true, "remaining": 2, "retryAfter": 0, "resetAfter": 1000000 },
+        { "at": 0, "permits": 1, "allowed": true, "remaining": 1, "retryAfter": 0, "resetAfter": 2000000 },
+        { "at": 0, "permits": 1, "allowed": true, "remaining": 0, "retryAfter": 0, "resetAfter": 3000000 },
+        { "at": 0, "permits": 1, "allowed": false, "remaining": 0, "retryAfter": 1000000, "resetAfter": 3000000 },
+        { "at": 999999, "permits": 1, "allowed": false, "remaining": 0, "retryAfter": 1, "resetAfter": 2000001 },
+        { "at": 1000000, "permits": 1, "allowed": true, "remaining": 0, "retryAfter": 0, "resetAfter": 3000000 },
+        { "at": 4000000, "permits": 1, "allowed": true, "remaining": 2, "retryAfter": 0, "resetAfter": 1000000 }
+      ]
+    },
+    {
+      "name": "一次取多个许可，Burst 小于 PermitLimit",
+      "permitLimit": 10,
+      "periodMicroseconds": 1000000,
+      "burst": 4,
+      "invalidPermits": [0, 5],
+      "steps": [
+        { "at": 0, "permits": 3, "allowed": true, "remaining": 1, "retryAfter": 0, "resetAfter": 300000 },
+        { "at": 0, "permits": 2, "allowed": false, "remaining": 1, "retryAfter": 100000, "resetAfter": 300000 },
+        { "at": 0, "permits": 1, "allowed": true, "remaining": 0, "retryAfter": 0, "resetAfter": 400000 },
+        { "at": 150000, "permits": 2, "allowed": false, "remaining": 1, "retryAfter": 50000, "resetAfter": 250000 },
+        { "at": 200000, "permits": 2, "allowed": true, "remaining": 0, "retryAfter": 0, "resetAfter": 400000 },
+        { "at": 1000000, "permits": 4, "allowed": true, "remaining": 0, "retryAfter": 0, "resetAfter": 400000 }
+      ]
+    },
+    {
+      "name": "周期除不尽时按取整后的间隔计",
+      "permitLimit": 3,
+      "periodMicroseconds": 1000000,
+      "burst": null,
+      "invalidPermits": [0, 4],
+      "steps": [
+        { "at": 0, "permits": 1, "allowed": true, "remaining": 2, "retryAfter": 0, "resetAfter": 333333 },
+        { "at": 0, "permits": 1, "allowed": true, "remaining": 1, "retryAfter": 0, "resetAfter": 666666 },
+        { "at": 0, "permits": 1, "allowed": true, "remaining": 0, "retryAfter": 0, "resetAfter": 999999 },
+        { "at": 0, "permits": 1, "allowed": false, "remaining": 0, "retryAfter": 333333, "resetAfter": 999999 },
+        { "at": 333333, "permits": 1, "allowed": true, "remaining": 0, "retryAfter": 0, "resetAfter": 999999 },
+        { "at": 333333, "permits": 1, "allowed": false, "remaining": 0, "retryAfter": 333333, "resetAfter": 999999 }
+      ]
+    },
+    {
+      "name": "Burst 为 1 时严格按间隔放行",
+      "permitLimit": 2,
+      "periodMicroseconds": 1000000,
+      "burst": 1,
+      "invalidPermits": [0, 2],
+      "steps": [
+        { "at": 0, "permits": 1, "allowed": true, "remaining": 0, "retryAfter": 0, "resetAfter": 500000 },
+        { "at": 1, "permits": 1, "allowed": false, "remaining": 0, "retryAfter": 499999, "resetAfter": 499999 },
+        { "at": 500000, "permits": 1, "allowed": true, "remaining": 0, "retryAfter": 0, "resetAfter": 500000 }
+      ]
+    }
+  ],
+  "addresses": [
+    { "name": "IPv4 取整个地址", "input": "203.0.113.7", "value": "203.0.113.7" },
+    { "name": "映射到 IPv6 的 IPv4 还原为 IPv4", "input": "::ffff:203.0.113.7", "value": "203.0.113.7" },
+    { "name": "IPv6 取前 64 位", "input": "2001:db8:1:2:3:4:5:6", "value": "2001:db8:1:2::/64" },
+    { "name": "IPv6 写成 RFC 5952 文本", "input": "2001:DB8:0:0:0:0:0:1", "value": "2001:db8::/64" },
+    { "name": "IPv6 回环地址", "input": "::1", "value": "::/64" },
+    { "name": "解析不了的照原文", "input": "unix:/run/app.sock", "value": "unix:/run/app.sock" }
+  ],
+  "partitions": [
+    {
+      "name": "没有维度",
+      "rule": "global",
+      "operation": null,
+      "address": null,
+      "tenant": null,
+      "principal": null,
+      "canonical": "",
+      "key": "ratelimit:global:47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU"
+    },
+    {
+      "name": "按来源地址",
+      "rule": "sign-in",
+      "operation": null,
+      "address": "203.0.113.7",
+      "tenant": null,
+      "principal": null,
+      "canonical": "address:11.203.0.113.7;",
+      "key": "ratelimit:sign-in:3l3UVPb75rZW8P6Xgzf4jClOPo81Czzds_KyxfoELcE"
+    },
+    {
+      "name": "按操作与来源地址",
+      "rule": "per-operation",
+      "operation": "identity.sign-in",
+      "address": "203.0.113.7",
+      "tenant": null,
+      "principal": null,
+      "canonical": "operation:16.identity.sign-in;address:11.203.0.113.7;",
+      "key": "ratelimit:per-operation:VBwb5K5F3kL6dn9HGzl5R-G5kasg8gFWGmPzxfHGS5I"
+    },
+    {
+      "name": "IPv6 的 /64",
+      "rule": "sign-in",
+      "operation": null,
+      "address": "2001:db8:1:2::/64",
+      "tenant": null,
+      "principal": null,
+      "canonical": "address:17.2001:db8:1:2::/64;",
+      "key": "ratelimit:sign-in:vGip89goBQWh4uYr_xyx5K0kf7wTg58uaHbat44kYCM"
+    },
+    {
+      "name": "按主体：认证方案与 ID 两个字段",
+      "rule": "per-user",
+      "operation": null,
+      "address": null,
+      "tenant": null,
+      "principal": { "scheme": "Bearer", "id": "u-42" },
+      "canonical": "principal:6.Bearer:4.u-42;",
+      "key": "ratelimit:per-user:vKrVxvXqTk4CruKI94x-PG_OufCKWBIM2kiPEU25vVw"
+    },
+    {
+      "name": "按租户与主体",
+      "rule": "per-user",
+      "operation": null,
+      "address": null,
+      "tenant": "acme",
+      "principal": { "scheme": "Bearer", "id": "u-42" },
+      "canonical": "tenant:4.acme;principal:6.Bearer:4.u-42;",
+      "key": "ratelimit:per-user:VI62EbIx_uDTY9gYQ0uRkZ5ai-Bf5qiuRXqKumxvr5o"
+    },
+    {
+      "name": "字节数按 UTF-8 计",
+      "rule": "per-tenant",
+      "operation": null,
+      "address": null,
+      "tenant": "租户",
+      "principal": null,
+      "canonical": "tenant:6.租户;",
+      "key": "ratelimit:per-tenant:FSfxKdep0B-1KTss65nu-fzKUY3DkQqsaSxjVoanC-s"
+    },
+    {
+      "name": "四个维度按固定次序",
+      "rule": "all",
+      "operation": "orders.get",
+      "address": "203.0.113.7",
+      "tenant": "acme",
+      "principal": { "scheme": "Bearer", "id": "u-42" },
+      "canonical": "operation:10.orders.get;address:11.203.0.113.7;tenant:4.acme;principal:6.Bearer:4.u-42;",
+      "key": "ratelimit:all:CmdgNLcMNXpfhDVHeNBF_3DRRNwEhxN7iwzJoaYjZH0"
+    }
+  ]
+}

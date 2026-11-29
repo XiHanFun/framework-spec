@@ -4,6 +4,12 @@
 
 ## 未发布
 
+- MINOR：RFC-0006 新增「限流」，标题改为《缓存、分布式锁、幂等与限流》。内容如下：
+  - `caching.distributed` 的 Provider 可选地提供限流存储 `IRateLimitStore`，算法是 GCRA，以微秒计。内存实现的分区数有上限，Redis 实现用服务端时间。
+  - 规则配置在 `XiHan:Caching:RateLimiting:Rules`，按操作、来源地址、租户、主体分区，分区键由规范串的 SHA-256 派生。
+  - 判定分两处：只用操作与地址的规则在 Resilience 阶段末尾，用到租户或主体的在 Authorize 阶段开头。不放行的结果是 `KERNEL_UNAVAILABLE_002`。
+  - 新增向量 `caching/rate-limits.json`（`caching` 档）与一致性模块的 `RateLimits`。`conventions/error-codes.md` 的 `KERNEL_UNAVAILABLE_002` 写明两个来源。（ADR-0361）
+- MAJOR（`v1.0.0` 之前允许）：RFC-0004「Resilience 阶段」的熔断器不再把下游写下的 `KERNEL_UNAVAILABLE_002` 算作失败：既不算失败也不算成功，半开态让出试探名额。「不在内核范围」一句改为指向 RFC-0006「限流」（ADR-0361）。
 - MAJOR（`v1.0.0` 之前允许）：`protocol/http.md`「操作映射」中限流 `KERNEL_UNAVAILABLE_002` 的状态码由 503 改为 429；新增：429 与 503 的错误带 `details.retryAfter` 时写 `Retry-After`。`conventions/error-codes.md` 的 `KERNEL_UNAVAILABLE_002`～`004` 写明状态码（ADR-0360）。
 - MAJOR（`v1.0.0` 之前允许）：`plugin/wasm.md` §6「失败即关闭」更正钩子失败的码，与 §5 和 §2 对操作调用写的一致：陷阱或返回 `0` 为 `PLUGINS_UNEXPECTED_002`，超时为 `KERNEL_TIMEOUT_001`，应答读不出为 `PLUGINS_UNEXPECTED_001`，插件不可用才是 `PLUGINS_UNAVAILABLE_001`；`conventions/error-codes.md` 的 `PLUGINS_UNAVAILABLE_001` 说明同步。.NET 一直照 §5，线上行为不变（ADR-0355）。
 - PATCH：向量 `plugin/plugin-messages.json` 里 `plugins.process.failed` 的 `when` 写明 `phase` 一律小写只说 SDK 一侧，宿主一侧的中间件名照清单原样（ADR-0355）。

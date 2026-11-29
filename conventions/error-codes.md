@@ -38,7 +38,7 @@ Sequence  = 三位数字，域内唯一，一经发布不复用
 | `KERNEL_HOSTING_004` | 应用状态不允许该操作（重复构建、未就绪时调用） |
 | `KERNEL_HOSTING_005` | 绑定目录超过上限：一个文件超过 524288 字节，或一个绑定目录里读的文件合计超过 1048576 字节（RFC-0016「资源绑定与配置节」第 9 条，ADR-0292）；根目录下的绑定多于 128 个，或一个绑定目录里读的文件多于 128 个（第 10 条；2026-11-25 修订，ADR-0301）。配置错误，装配时以 `FrameworkException` 抛出、启动失败，消息只带绑定名、文件名与上限，不带路径与文件内容 |
 | `KERNEL_UNAVAILABLE_001` | 应用未就绪或正在停止，暂不接收调用（HTTP 503） |
-| `KERNEL_UNAVAILABLE_002` | 操作被限流：固定窗口的许可用尽且队列已满；Resilience 阶段拒绝，`retryAfter` 秒后重试（HTTP 429 并带 `Retry-After`，ADR-0360） |
+| `KERNEL_UNAVAILABLE_002` | 操作被限流，`retryAfter` 秒后重试（HTTP 429 并带 `Retry-After`，ADR-0360）。来源有两个：内核按操作的固定窗口许可用尽且队列已满，在 Resilience 阶段拒绝；缓存子系统的分区限流不放行，在 Resilience 阶段末尾或 Authorize 阶段开头拒绝（RFC-0006「限流」，ADR-0361）。熔断器不把它算作下游失败 |
 | `KERNEL_UNAVAILABLE_003` | 操作已达并发上限且队列已满；Resilience 阶段拒绝（HTTP 503） |
 | `KERNEL_UNAVAILABLE_004` | 操作的熔断器打开，暂不执行；Resilience 阶段拒绝，`retryAfter` 秒后重试（HTTP 503 并带 `Retry-After`，ADR-0360） |
 | `KERNEL_UNAVAILABLE_005` | 健康探针失败或超时（`PeriodicHealthContributor`：条目 Degraded，`name`、`reason`） |

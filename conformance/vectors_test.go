@@ -351,6 +351,18 @@ var nonEmptyChecks = map[string]func(t *testing.T) any{
 		}
 		return keys
 	},
+	"caching/rate-limits.json": func(t *testing.T) any {
+		limits, err := conformance.RateLimits()
+		if err != nil || len(limits.Limits.Valid) == 0 || len(limits.Limits.Invalid) == 0 || len(limits.Sequences) == 0 || len(limits.Addresses) == 0 || len(limits.Partitions) == 0 {
+			t.Errorf("rate limits: %v", err)
+		}
+		for _, sequence := range limits.Sequences {
+			if sequence.Name == "" || len(sequence.Steps) == 0 || len(sequence.InvalidPermits) == 0 {
+				t.Errorf("rate limit sequence %q must have a name, steps and invalid permits", sequence.Name)
+			}
+		}
+		return limits
+	},
 	"security/resource-names.json": func(t *testing.T) any {
 		names, err := conformance.ResourceNames()
 		if err != nil || len(names.Valid) == 0 || len(names.Invalid) == 0 {

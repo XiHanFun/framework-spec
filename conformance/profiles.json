@@ -123,10 +123,10 @@
     },
     {
       "id": "caching",
-      "title": "子系统：缓存、分布式锁与幂等",
+      "title": "子系统：缓存、分布式锁、幂等与限流",
       "stability": "stable",
       "documents": ["rfcs/0006-caching.md"],
-      "vectors": ["caching/cache-keys.json"],
+      "vectors": ["caching/cache-keys.json", "caching/rate-limits.json"],
       "runner": []
     },
     {

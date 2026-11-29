@@ -1,6 +1,6 @@
 # RFC-0004 管道阶段与排序
 
-> 状态：已采纳（2026-10-28 修订：跨包依赖必须声明约束；2026-11-01 修订：登记入口、归属与容器登记，排序规则与打印格式按参考实现重写；同日再修订：下游把取消写成结果时按触发的令牌归因；同日第三次修订：归因写明为行为变化，新增运行期改动——成组登记、按归属撤回与按版本构建的管道；同日第四次修订：截止时间与调用方取消同时触发时两条路径统一报超时，框架的插件运行时不再按时钟归因；2026-11-02 修订：截止时间中间件只按截止令牌归因、不另看时钟，定为已定；2026-11-16 修订：语言 SDK 的范围；同日再修订：报错的时机；同日第三次修订：错误消息的原文与成环时的标签） | 日期：2026-10-21 | 对应 ADR：0002、0085、0088、0092、0095、0233（SDK 的范围）、0235、0236 | 参考实现：`XiHan.Framework.Kernel.Pipeline.PipelineBuilder` | 一致性档：`core`
+> 状态：已采纳（2026-10-28 修订：跨包依赖必须声明约束；2026-11-01 修订：登记入口、归属与容器登记，排序规则与打印格式按参考实现重写；同日再修订：下游把取消写成结果时按触发的令牌归因；同日第三次修订：归因写明为行为变化，新增运行期改动——成组登记、按归属撤回与按版本构建的管道；同日第四次修订：截止时间与调用方取消同时触发时两条路径统一报超时，框架的插件运行时不再按时钟归因；2026-11-02 修订：截止时间中间件只按截止令牌归因、不另看时钟，定为已定；2026-11-16 修订：语言 SDK 的范围；同日再修订：报错的时机；同日第三次修订：错误消息的原文与成环时的标签；2026-11-29 修订：熔断器不把下游的限流结果算作失败，按调用方的限流由缓存子系统提供） | 日期：2026-10-21 | 对应 ADR：0002、0085、0088、0092、0095、0233（SDK 的范围）、0235、0236、0361（限流与熔断） | 参考实现：`XiHan.Framework.Kernel.Pipeline.PipelineBuilder` | 一致性档：`core`
 
 ## 摘要
 
@@ -18,10 +18,10 @@ ingress → observe → resilience → authenticate → tenant → authorize →
 | --- | --- |
 | `ingress` | 协议消息归一化、大小限制、构造上下文 |
 | `observe` | Trace、日志、指标 |
-| `resilience` | 超时、限流、并发上限、熔断：内核内置 `DeadlineMiddleware`（截止时间，`KERNEL_TIMEOUT_001`）与 `ResilienceMiddleware`（按操作 ID 的熔断 / 固定窗口限流 / 并发上限，`KERNEL_UNAVAILABLE_002` – `004`，见「Resilience 阶段」） |
+| `resilience` | 超时、限流、并发上限、熔断：内核内置 `DeadlineMiddleware`（截止时间，`KERNEL_TIMEOUT_001`）与 `ResilienceMiddleware`（按操作 ID 的熔断 / 固定窗口限流 / 并发上限，`KERNEL_UNAVAILABLE_002` – `004`，见「Resilience 阶段」）；配置了缓存子系统的限流规则时，阶段末尾另有 `RateLimitMiddleware`（RFC-0006「限流」） |
 | `authenticate` | 主体解析 |
 | `tenant` | 租户解析与隔离上下文 |
-| `authorize` | 策略判定 |
+| `authorize` | 策略判定；配置了按主体或租户分区的限流规则时，阶段开头另有 `IdentityRateLimitMiddleware`（RFC-0006「限流」） |
 | `validate` | 契约校验：内核内置 `ValidationMiddleware` 按操作的请求 JSON Schema 校验载荷（`KERNEL_VALIDATION_003`），解码后对实现 `IValidatableObject` 的请求执行自校验（`KERNEL_VALIDATION_004`），不通过不进 Handle（RFC-0011） |
 | `idempotency` | 幂等键去重 |
 | `transaction` | 工作单元 |
@@ -37,7 +37,7 @@ ingress → observe → resilience → authenticate → tenant → authorize →
 
 | 限制 | 语义 | 拒绝码 |
 | --- | --- | --- |
-| 熔断 | 连续失败达到 `FailureThreshold` 即打开 `BreakDuration`；到期半开，只放一次试探，成功关闭、失败重新打开；只有 KIND 为 `UNAVAILABLE` / `TIMEOUT` / `UNEXPECTED` 的结果与未处理异常算失败，校验、不存在、拒绝等调用方错误不算；打开期间仍在途的调用结束时不改变状态 | `KERNEL_UNAVAILABLE_004` |
+| 熔断 | 连续失败达到 `FailureThreshold` 即打开 `BreakDuration`；到期半开，只放一次试探，成功关闭、失败重新打开；只有 KIND 为 `UNAVAILABLE` / `TIMEOUT` / `UNEXPECTED` 的结果与未处理异常算失败，校验、不存在、拒绝等调用方错误不算；下游写下的限流结果 `KERNEL_UNAVAILABLE_002`（缓存子系统的分区限流就排在本中间件之后）既不算失败也不算成功，半开态让出试探名额（2026-11-29 修订，ADR-0361；以前它算失败，调用方用超额度会让熔断器打开、连累所有调用方）；打开期间仍在途的调用结束时不改变状态 | `KERNEL_UNAVAILABLE_004` |
 | 限流 | 固定窗口：`Window` 内最多 `PermitLimit` 次，超出的最多 `QueueLimit` 个排队到下一窗口，其余拒绝 | `KERNEL_UNAVAILABLE_002` |
 | 并发 | 同时执行最多 `ConcurrencyLimit` 次，超出的最多 `ConcurrencyQueueLimit` 个排队，其余拒绝 | `KERNEL_UNAVAILABLE_003` |
 
@@ -64,7 +64,7 @@ ingress → observe → resilience → authenticate → tenant → authorize →
 }
 ```
 
-`XiHan:Kernel:UseBuiltInMiddleware=false` 时两个中间件都不登记，配置节不读取。按调用方（主体、租户）分桶与自适应并发不在内核范围，应用在本阶段加自己的中间件。
+`XiHan:Kernel:UseBuiltInMiddleware=false` 时两个中间件都不登记，配置节不读取。按调用方、来源地址或租户分区、多实例共享额度的限流由缓存子系统提供（RFC-0006「限流」，ADR-0361）；自适应并发不在内核范围，应用在本阶段加自己的中间件。
 
 ### 行为变化：截止时间到了一律报超时（2026-11-01，ADR-0085、ADR-0088、ADR-0092）
 

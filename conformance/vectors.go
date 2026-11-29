@@ -866,6 +866,7 @@ var typedVectors = []TypedVector{
 	vectorFile[AuditEventSelectionVectors]("auditing/event-selection.json"),
 	vectorFile[AuditExclusionVectors]("auditing/exclusions.json"),
 	vectorFile[CacheKeyVectors]("caching/cache-keys.json"),
+	vectorFile[RateLimitVectors]("caching/rate-limits.json"),
 	vectorFile[RemoteDocumentVectors]("configuration/remote-documents.json"),
 	vectorFile[SecretNameVectors]("configuration/secret-names.json"),
 	vectorFile[HTTPDeadlineVectors]("context/http-deadline.json"),

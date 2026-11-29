@@ -1,17 +1,17 @@
-# RFC-0006 缓存、分布式锁与幂等
+# RFC-0006 缓存、分布式锁、幂等与限流
 
-> 状态：已采纳（2026-10-23 修订：批量方法；2026-10-26 修订：`IDistributedCache` 适配、两级缓存；2026-11-01 修订：幂等回放操作的响应；2026-11-01 修订：键列表的每页上限越界返回校验错误；2026-11-12 修订：幂等作用域键里主体带长度前缀、外层请求把幂等键交给内层调用；2026-11-14 修订：代数缓存区、组件登记缓存类型、两级缓存回填核对失效；2026-11-24 修订：键与前缀的长度按 UTF-8 字节计，代数缓存区的直写上限随之按字节计；同日再修订：`GetOrCreateAsync` 合并同键的并发未命中，两级缓存自己合并、不再调用 L2 的 `GetOrCreate`；2026-11-26 修订：键与前缀不能含孤立的代理项，代数缓存区散列这样的范围与条目时按 WTF-8 取字节，远程 Provider 的适配器严格编码键；同日写明：插件代理交回空载荷时幂等记下没有响应体，回放出同样的空载荷；2026-11-27 修订：Redis 实现的键前缀不含孤立的代理项；同日写明：幂等记录成功的响应时编不出，用编不出的错误替换「处理中」标记并作为本次调用的结果，重试回放同一个错误、不再执行） | 日期：2026-10-21 | 对应 ADR：ADR-0064（幂等响应回放）、ADR-0084（键列表分页越界）、ADR-0229（代数缓存区与跨实例失效）、ADR-0271（合并同键并发）、ADR-0274（.NET 的键长度按字节计）、ADR-0276（键长度的单位）、ADR-0316（键里的孤立代理项）、ADR-0318（幂等记下没有响应体）、ADR-0321（Redis 键前缀里的孤立代理项）、ADR-0324（幂等记录响应时编不出） | 参考实现：`XiHan.Framework.Caching.Abstractions`、`XiHan.Framework.Caching.InMemory`、`XiHan.Framework.Caching.Redis` | 一致性：`XiHan.Framework.Caching.Conformance` | 一致性档：`caching`
+> 状态：已采纳（2026-10-23 修订：批量方法；2026-10-26 修订：`IDistributedCache` 适配、两级缓存；2026-11-01 修订：幂等回放操作的响应；2026-11-01 修订：键列表的每页上限越界返回校验错误；2026-11-12 修订：幂等作用域键里主体带长度前缀、外层请求把幂等键交给内层调用；2026-11-14 修订：代数缓存区、组件登记缓存类型、两级缓存回填核对失效；2026-11-24 修订：键与前缀的长度按 UTF-8 字节计，代数缓存区的直写上限随之按字节计；同日再修订：`GetOrCreateAsync` 合并同键的并发未命中，两级缓存自己合并、不再调用 L2 的 `GetOrCreate`；2026-11-26 修订：键与前缀不能含孤立的代理项，代数缓存区散列这样的范围与条目时按 WTF-8 取字节，远程 Provider 的适配器严格编码键；同日写明：插件代理交回空载荷时幂等记下没有响应体，回放出同样的空载荷；2026-11-27 修订：Redis 实现的键前缀不含孤立的代理项；同日写明：幂等记录成功的响应时编不出，用编不出的错误替换「处理中」标记并作为本次调用的结果，重试回放同一个错误、不再执行；2026-11-29 增补：限流，`caching.distributed` 的 Provider 可选地提供按分区计额度的限流存储，规则中间件按配置分区取许可） | 日期：2026-10-21 | 对应 ADR：ADR-0064（幂等响应回放）、ADR-0084（键列表分页越界）、ADR-0229（代数缓存区与跨实例失效）、ADR-0271（合并同键并发）、ADR-0274（.NET 的键长度按字节计）、ADR-0276（键长度的单位）、ADR-0316（键里的孤立代理项）、ADR-0318（幂等记下没有响应体）、ADR-0321（Redis 键前缀里的孤立代理项）、ADR-0324（幂等记录响应时编不出）、ADR-0361（限流） | 参考实现：`XiHan.Framework.Caching.Abstractions`、`XiHan.Framework.Caching.InMemory`、`XiHan.Framework.Caching.Redis` | 一致性：`XiHan.Framework.Caching.Conformance` | 一致性档：`caching`
 
 ## 摘要
 
-缓存子系统只定义一个字节级存储契约，类型化缓存、分布式锁与幂等去重都建立在它之上。Provider 只需实现下文「存储契约」的操作，就自动获得锁与幂等。
+缓存子系统只定义一个字节级存储契约，类型化缓存、分布式锁与幂等去重都建立在它之上。Provider 只需实现下文「存储契约」的操作，就自动获得锁与幂等。限流要原子地读改写一个分区的状态，存储契约做不到，所以另有一个可选的限流存储（见「限流」）。
 
 ## 能力
 
 | 能力 | 含义 | 默认实现 |
 | --- | --- | --- |
 | `caching.local@1` | 进程内缓存，`ICache` | `Caching.InMemory`（`Caching.Hybrid` 以两级缓存顶替） |
-| `caching.distributed@1` | 跨进程共享缓存，`ISharedCache`、`IDistributedLock`、幂等中间件 | `Caching.InMemory`（单实例下正确；多实例换 `Caching.Redis`） |
+| `caching.distributed@1` | 跨进程共享缓存，`ISharedCache`、`IDistributedLock`、幂等中间件；可选的限流存储 `IRateLimitStore` 与限流中间件 | `Caching.InMemory`（单实例下正确；多实例换 `Caching.Redis`） |
 
 内存实现同时声明两种能力；另有显式 Provider 提供 `caching.distributed` 时，内存实现只为被选中的 `caching.local` 注册服务（RFC-0002 第 4 条）。
 
@@ -124,6 +124,78 @@ Idempotency 阶段的中间件按 Baggage `xihan.idempotency-key` 去重，作�
 
 回放的是首次调用的结果与（操作调用的）响应，不比对请求内容：同一个键配不同的请求体照样回放首次的响应，键由调用方按「一次业务意图一个键」生成。
 
+## 限流
+
+2026-11-29 增补（ADR-0361）。按分区计额度、多实例可以共享的限流：`caching.distributed` 的 Provider 可选地提供限流存储，规则中间件按配置把调用分到分区，在存储上取许可。
+
+内核 Resilience 阶段按操作 ID 的固定窗口限流（RFC-0004）不变。两者的分工：
+- 内核的限流是本实例的过载保护，每个操作一个额度，不区分调用方。
+- 这里是按调用方、来源地址或租户计的配额，配了 Redis 时各实例共用一份额度。
+
+### 存储
+
+`IRateLimitStore.Acquire(partition, limit, permits)` 在一个分区上原子地取 `permits` 个许可，返回判定。分区是缓存键，合「存储契约」的键文法；它与字节存储的条目不共用键空间。
+
+`limit` 是额度：
+
+| 成员 | 含义 | 取值 |
+| --- | --- | --- |
+| `PermitLimit` | 每个周期补充的许可数 | 至少 1 |
+| `Period` | 周期，按微秒向下取整 | 1 毫秒到 24 小时 |
+| `Burst` | 最多攒下的许可数，即一次突发的上限 | 1 到 `PermitLimit`，缺省等于 `PermitLimit` |
+
+补充间隔 `T = floor(Period / PermitLimit)`（微秒），必须至少为 1；容量 `τ = T × Burst`。额度不合法、`permits` 不在 1 到 `Burst` 之间，都是编程错误，抛出参数异常。
+
+算法是 GCRA。每个分区的状态是一个理论到达时刻 `TAT`（微秒）；没有记录时取现在的时刻 `now`。一次取许可：
+
+1. `t = max(TAT, now)`，`u = t + permits × T`。
+2. `u − now > τ` 时不放行，状态不变：`retryAfter = u − now − τ`，`remaining = floor((τ − (t − now)) / T)`，`resetAfter = t − now`。
+3. 否则放行，`TAT` 改为 `u`：`retryAfter = 0`，`remaining = floor((τ − (u − now)) / T)`，`resetAfter = u − now`。
+
+判定带 `IsAllowed`、`Remaining`、`RetryAfter`、`ResetAfter` 四项。按这个算法：
+- 从空开始能连续取 `Burst` 个，之后每过 `T` 补一个，持续速率是每 `Period` 补 `PermitLimit` 个。
+- 记录到了 `TAT` 就与没有记录等价，实现可以在那时删掉它。
+
+各实现：
+- **内存实现**（`Caching.InMemory`）：按宿主的 `TimeProvider` 计时。分区表与缓存条目分开，分区数有上限 `XiHan:Caching:InMemory:RateLimitPartitions`（默认 100000），满时淘汰最久没有取过许可的分区，被淘汰的分区重新从满额开始。单实例下正确，多实例各算各的。
+- **Redis 实现**（`Caching.Redis`）：一次 Lua 脚本原子完成，时间取 Redis 服务端的 `TIME`，各实例的时钟偏差不影响判定。键是 `<KeyPrefix>` 加分区；值的编码与字节存储相同（头部 0 加十进制的 `TAT`），存活时间是 `u − now`。键管理能列出、查看、删除这些键，删除即重新从满额开始。
+- **远程 Provider**（`Caching.Remote`）：不提供。操作集 `caching.distributed@1` 没有对应的操作。
+
+存储失败照常抛出 `CACHING_UNAVAILABLE_001`，调用随之失败，既不放行也不降级。
+
+### 规则
+
+配置节 `XiHan:Caching:RateLimiting:Rules:<规则名>`。规则名以小写字母开头，由小写字母、数字与单个连字符组成，最多 64 个字符。
+
+| 键 | 含义 | 缺省 |
+| --- | --- | --- |
+| `PartitionBy` | 分区维度的数组：`operation`（操作 ID）、`address`（来源地址）、`tenant`（租户）、`principal`（主体），不能重复 | 空：这条规则下的调用共用一个分区 |
+| `Operations` | 只作用于这些操作 ID | 全部操作 |
+| `Protocols` | 只作用于从这些协议进来的调用（`InvocationOrigin.Protocol`），不能为空 | `http`、`grpc`、`mcp` |
+| `PermitLimit`、`PeriodSeconds`、`Burst` | 额度，含义同上 | `PermitLimit`、`PeriodSeconds` 必填，`Burst` 缺省等于 `PermitLimit` |
+
+未知的键与非法值在构建应用时拒绝：写错的 `PartitionBy` 若被忽略，规则就成了全部调用共用一个分区。数组写成单个字符串也算非法。
+
+1. **作用范围**：只作用于带操作描述、来源协议在 `Protocols` 里的调用。没有来源的进程内调用默认不受限，命令行、作业、工作流与消息派发也不在缺省的协议里。
+2. **维度的值**：
+   - `operation`：操作 ID。
+   - `address`：`InvocationOrigin.RemoteAddress`。IPv4 与映射到 IPv6 的 IPv4 取整个地址；IPv6 取前 64 位，写成 RFC 5952 文本加 `/64`，因为一个客户端通常拿到整个 /64；解析不了的照原文。
+   - `tenant`：安全上下文里的租户 ID。
+   - `principal`：已认证主体的认证方案与 ID。
+
+   某个维度在这次调用里没有值（匿名调用、没有租户、没有对端地址）时，这条规则不作用于这次调用。要限制匿名调用方，另配一条按 `address` 的规则。
+3. **分区键**：`ratelimit:<规则名>:<散列>`。散列是规范串的 UTF-8 编码的 SHA-256，写成不带填充的 base64url。
+   - 规范串按 `operation`、`address`、`tenant`、`principal` 的固定次序，对规则用到的每个维度依次写维度名、它的每个字段 `:<UTF-8 字节数>.<值>`，最后写 `;`。
+   - `principal` 有认证方案与 ID 两个字段，其余维度各一个。
+   - 没有维度时规范串为空。
+4. **判定的位置**：
+   - 只用 `operation`、`address`，或没有维度的规则，在 Resilience 阶段末尾判定（`RateLimitMiddleware`）。这时还没认证，能挡住对认证本身的洪泛。
+   - 用到 `tenant` 或 `principal` 的规则，在 Authorize 阶段开头判定（`IdentityRateLimitMiddleware`）。这时主体与租户都已解析，授权还没开始。
+   - 同一位置的规则按名字的序数次序逐条各取 1 个许可，遇到第一条不放行的即结束调用。前面的规则已取的许可不退还。
+5. **不放行**：结果是 `KERNEL_UNAVAILABLE_002` + `kernel.resilience.rate_limited`，与内核按操作的限流相同。`details` 带 `id`（操作 ID）与 `retryAfter`（判定的 `RetryAfter` 按秒向上取整，至少 1）。HTTP 返回 429 并带 `Retry-After`（ADR-0360）。熔断器不把它算作下游失败（RFC-0004「Resilience 阶段」）。
+6. **登记**：被选中提供 `caching.distributed`、且有限流存储的 Provider 登记存储；配置了规则时才登记两个中间件。被选中的 Provider 没有限流存储（远程 Provider）而又配置了规则时，构建应用即失败。
+7. **不经配置的用法**：应用可以直接用规则与存储。`RateLimitRule.PartitionFor(context)` 求出这次调用的分区，不作用时无值；`IRateLimitStore` 取许可；`RateLimitDecision.ToError(id)` 得到第 5 条的错误。例如按数据库里登记的凭证额度限流。
+
 ## 两级缓存
 
 `Caching.Hybrid` 提供 `caching.local@1`、依赖 `caching.distributed@1`：`ICache` 是 L1（进程内对象引用，有界 LRU）在前、L2（被选中的 `ISharedCache`）在后的两级缓存。
@@ -151,6 +223,23 @@ Idempotency 阶段的中间件按 Baggage `xihan.idempotency-key` 去重，作�
 Provider 必须继承 `CacheStoreConformance` 并通过全部用例（含基于存储的锁与批量：`GetMany` 的顺序与未命中、`SetMany` 的覆盖与各自过期、`RemoveMany` 的逐键结果、空集合）。含多字节字符、恰好 512 字节的键完整往返：两个只差最后一个字节的最长键是两个条目，存储不截断、不折叠键，实现了 `ICacheStoreInspector` 的存储按含多字节字符的前缀列出并删除它们（2026-11-24 增补，ADR-0274）。过期用例用真实时间等待。实现了 `ICacheStoreInspector` 的存储另验证键列表的每页上限：0 与 1001 返回 `CACHING_VALIDATION_003`，1 与 1000 照常分页。
 
 向量 `conformance/vectors/caching/cache-keys.json`（2026-11-24 增补，ADR-0276；2026-11-26 补上孤立的代理项与成对的代理项，ADR-0316）：键与键前缀必须接受与必须拒绝的样例——正好 512 字节与 513 字节的键、UTF-16 码元数不超而字节数超过的键、空白与控制字符、孤立的代理项（JSON 字符串写不出它，这几条以 `utf16` 列出码元，组字符串的写法同 RFC-0012「一致性」）与成对的代理项；判定键的类型（.NET 的 `CacheKey`）与远程 Provider 的插件一侧都回放它。
+
+提供限流存储的 Provider 还要继承 `RateLimitStoreConformance` 并通过全部用例（2026-11-29 增补，ADR-0361）：
+- 从空开始放行 `Burst` 个，之后拒绝，且 `RetryAfter` 大于 0、不超过 `T`。
+- 分区之间互不影响。
+- 并发取许可时恰好放行 `Burst` 个。
+- 一次取多个许可。
+- 等过补充间隔后再放行。
+- 参数不合法时抛出。
+
+用例用真实时间等待。
+
+向量 `conformance/vectors/caching/rate-limits.json`（2026-11-29 增补，ADR-0361）：
+- 额度的合法与不合法样例。
+- GCRA 的判定序列，时刻以微秒计。
+- 来源地址的归一化与分区键的派生。
+
+内存实现按注入的时钟回放判定序列，Redis 实现在测试里用给定的时刻代替 `TIME` 回放。
 
 ## 错误码
 
