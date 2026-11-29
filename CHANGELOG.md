@@ -2,6 +2,11 @@
 
 按 RFC-0024「版本」：PATCH 不改规范性内容；MINOR 只增或写死以前不作规定的行为；MAJOR 改已经写明的行为、删除或线上不兼容。`v1.0.0` 之前的 rc 之间允许任何改动。每条注明对应的 XiHan.Framework ADR。
 
+## 未发布
+
+- MAJOR（`v1.0.0` 之前允许）：`plugin/wasm.md` §6「失败即关闭」更正钩子失败的码，与 §5 和 §2 对操作调用写的一致：陷阱或返回 `0` 为 `PLUGINS_UNEXPECTED_002`，超时为 `KERNEL_TIMEOUT_001`，应答读不出为 `PLUGINS_UNEXPECTED_001`，插件不可用才是 `PLUGINS_UNAVAILABLE_001`；`conventions/error-codes.md` 的 `PLUGINS_UNAVAILABLE_001` 说明同步。.NET 一直照 §5，线上行为不变（ADR-0355）。
+- PATCH：向量 `plugin/plugin-messages.json` 里 `plugins.process.failed` 的 `when` 写明 `phase` 一律小写只说 SDK 一侧，宿主一侧的中间件名照清单原样（ADR-0355）。
+
 ## v1.0.0-rc.4（2026-11-29）
 
 - MAJOR（`v1.0.0` 之前允许）：RFC-0013「领导选举」与 RFC-0001「孤立的代理项」写明调度的节点 ID 与 Kubernetes 的持有者标识拒收孤立的代理项，构造选项或从配置读取即启动失败（ADR-0348）。

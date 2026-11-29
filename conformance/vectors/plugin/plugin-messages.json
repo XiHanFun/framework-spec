@@ -20,7 +20,7 @@
         "reason"
       ],
       "template": "Plugin '{id}' failed during {phase}: {reason}",
-      "when": "生命周期或健康回调抛出、配置节不是 JSON 对象、对方写来的错误不合法、没有对应的 gRPC 状态；phase 一律小写（configure、start、stop、health、invoke、publish，或回调的操作 ID）"
+      "when": "生命周期或健康回调抛出、配置节不是 JSON 对象、对方写来的错误不合法、没有对应的 gRPC 状态；SDK 一侧的 phase 一律小写（configure、start、stop、health、invoke、publish，或回调的操作 ID）；宿主一侧还可能是导出函数名（如 xihan_invoke）、event 或中间件名，中间件名照清单 contributes.pipeline[].middleware 原样，不一定小写（invocation.md §2、wasm.md §2）"
     },
     {
       "code": "KERNEL_NOTFOUND_001",

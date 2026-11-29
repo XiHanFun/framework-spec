@@ -66,7 +66,7 @@ Sequence  = 三位数字，域内唯一，一经发布不复用
 | `PLUGINS_VALIDATION_003` | 进程外：握手行不合法，或协议版本没有交集 |
 | `PLUGINS_VALIDATION_004` | 握手响应与清单不一致（原语层版本、清单字段、未声明或重复的操作 / 健康项 / 订阅）；进程外与 Wasm 相同，Wasm 另含声明了流式操作（`plugin/wasm.md` §3） |
 | `PLUGINS_DENIED_002` | 插件回调被拒：会话令牌无效（进程外），所需权限未在清单声明、未被宿主授予，或回调与发布带了不属于在途调用的租户（进程外与 Wasm；`plugin/invocation.md` §5，`plugin/wasm.md` §4，ADR-0195） |
-| `PLUGINS_UNAVAILABLE_001` | 插件不可用。进程外：插件进程未就绪、正在停止、已退出或不可达（宿主一侧的判定，以及插件不在可服务状态时自己的应答，`plugin/lifecycle.md` §7.3）；插件回调时连不上宿主或没有可用的回调端点（消息键 `plugins.host.unavailable`，`plugin/invocation.md` §5）。Wasm：中间件陷阱、超时或返回 0 时调用失败即关闭，插件停止后仍在途的调用与钩子同此（`plugin/wasm.md` §6，RFC-0004「运行期改动」） |
+| `PLUGINS_UNAVAILABLE_001` | 插件不可用。进程外：插件进程未就绪、正在停止、已退出或不可达（宿主一侧的判定，以及插件不在可服务状态时自己的应答，`plugin/lifecycle.md` §7.3）；插件回调时连不上宿主或没有可用的回调端点（消息键 `plugins.host.unavailable`，`plugin/invocation.md` §5）。Wasm：插件不在可服务状态（退避重建中、已停止）时到达的调用与中间件钩子，插件停止后仍在途的调用与钩子同此（`plugin/wasm.md` §5、§6，RFC-0004「运行期改动」）；钩子陷阱、返回 0 与超时不是这个码（§6，2026-11-29 更正，ADR-0355） |
 | `PLUGINS_TIMEOUT_001` | 进程外：握手、配置、启动或停止超时 |
 | `PLUGINS_UNEXPECTED_002` | 进程外：插件进程异常退出；Wasm：陷阱或导出函数返回 0 |
 | `PLUGINS_VALIDATION_005` | Wasm：模块不合法（不是 reactor、ABI 版本不支持、缺少必需导出或签名不符、导入了宿主不提供的函数） |
