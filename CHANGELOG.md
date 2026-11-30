@@ -4,6 +4,7 @@
 
 ## 未发布
 
+- MINOR：`plugin/invocation.md` §2 写明宿主写给插件的 `xihan.principal` 是这次调用的主体：主体已认证时取它的 ID，没有认证时原样传递调用携带的值。以前 .NET 只复制携带的 Baggage，经 HTTP、gRPC 与 MCP 认证的调用到了插件不带主体（ADR-0362）。
 - MINOR：RFC-0006 新增「限流」，标题改为《缓存、分布式锁、幂等与限流》。内容如下：
   - `caching.distributed` 的 Provider 可选地提供限流存储 `IRateLimitStore`，算法是 GCRA，以微秒计。内存实现的分区数有上限，Redis 实现用服务端时间。
   - 规则配置在 `XiHan:Caching:RateLimiting:Rules`，按操作、来源地址、租户、主体分区，分区键由规范串的 SHA-256 派生。
