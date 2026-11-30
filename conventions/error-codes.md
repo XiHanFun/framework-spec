@@ -105,9 +105,10 @@ Sequence  = 三位数字，域内唯一，一经发布不复用
 | `CACHING_VALIDATION_004` | 键前缀不合法：列键时 `CacheKeyQuery.Prefix` 不合键的文法，或按前缀删除时前缀为空或不合文法（参数 `prefix`、`max`；不在构造时抛出，以结果返回，HTTP 400；ADR-0156） |
 | `CACHING_UNAVAILABLE_001` | 缓存存储不可达或操作失败 |
 | `CACHING_UNAVAILABLE_002` | 缓存存储已达容量上限（健康项 Degraded 的信号；LRU 不拒绝写入） |
-| `CACHING_CONFLICT_001` | 分布式锁被其他持有者占用：结果式获取 `AcquireAsync` 返回（RFC-0006）；`TryAcquireAsync` 被占用时只是无值 |
+| `CACHING_CONFLICT_001` | 分布式锁被其他持有者占用：结果式获取 `AcquireAsync` 返回（RFC-0006），带选项而等待时间为 0 时也是它；`TryAcquireAsync` 被占用时只是无值 |
 | `CACHING_CONFLICT_002` | 同一幂等键的调用仍在处理中 |
 | `CACHING_CONFLICT_003` | 幂等记录不能回放给本次调用：同一幂等键已被另一个调用（另一个操作，或操作与非操作调用之间）使用，或记录里的操作响应无法还原 |
+| `CACHING_CONFLICT_004` | 等待时间内没有取得分布式锁：带选项的结果式获取 `AcquireAsync` 等待时间大于 0，到截止时刻仍被占用（消息键 `caching.lock.wait_timed_out`，参数 `resource`、`waitTime` 毫秒数；RFC-0006「等待获取、自动续期与失锁通知」，ADR-0369） |
 | `MESSAGING_VALIDATION_001` | 主题不合法 |
 | `MESSAGING_VALIDATION_002` | 信封不合法或无法解码 |
 | `MESSAGING_VALIDATION_003` | 领域事件类型未登记（`AddDomainEvent`） |
