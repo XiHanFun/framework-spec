@@ -377,6 +377,18 @@ var nonEmptyChecks = map[string]func(t *testing.T) any{
 		}
 		return names
 	},
+	"security/step-up.json": func(t *testing.T) any {
+		stepUp, err := conformance.StepUp()
+		if err != nil || len(stepUp.Evaluations) == 0 || len(stepUp.Challenges) == 0 {
+			t.Errorf("step-up: %v", err)
+		}
+		for _, c := range stepUp.Evaluations {
+			if c.Satisfied == (c.Code != "") || c.MaxAge < 1 {
+				t.Errorf("step-up evaluation %q must have exactly one of satisfied and code, and a positive max age", c.Name)
+			}
+		}
+		return stepUp
+	},
 	"security/webauthn.json": func(t *testing.T) any {
 		webauthn, err := conformance.WebAuthn()
 		if err != nil || webauthn.RelyingParty.ID == "" || len(webauthn.RelyingParty.Origins) == 0 || len(webauthn.Registration) == 0 || len(webauthn.Authentication) == 0 {

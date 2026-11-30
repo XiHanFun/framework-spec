@@ -37,7 +37,7 @@ gRPC 元数据就是 HTTP/2 头，复用 HTTP 载体的映射（`protocol/http.m
 | VALIDATION | `InvalidArgument` |
 | NOTFOUND | `NotFound` |
 | CONFLICT | `Aborted` |
-| DENIED（`SECURITY_DENIED_001` 未认证、`SECURITY_DENIED_003` 凭据无效） | `PermissionDenied`（这两个为 `Unauthenticated`，与 HTTP 的 401 对应） |
+| DENIED（`SECURITY_DENIED_001` 未认证、`SECURITY_DENIED_003` 凭据无效、`SECURITY_DENIED_007` 需要二次验证） | `PermissionDenied`（这三个为 `Unauthenticated`，与 HTTP 的 401 对应；`SECURITY_DENIED_007` 2026-11-30 增补，ADR-0365） |
 | UNAVAILABLE | `Unavailable` |
 | TIMEOUT | `DeadlineExceeded` |
 | CANCELLED | `Cancelled` |

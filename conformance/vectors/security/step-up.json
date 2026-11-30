@@ -1,0 +1,38 @@
+{
+  "$comment": "RFC-0008「二次验证」（ADR-0365）。evaluations：主体是否已认证、auth_time 与 act 声明的原值（数组，空数组即没有这个声明）、现在（Unix 秒）与有效期（秒）到判定结果：satisfied 为满足，否则 code 是错误码，SECURITY_DENIED_007 的 details.maxAge 即有效期。challenges：HTTP 宿主为 SECURITY_DENIED_007 写的 WWW-Authenticate：出示的凭据的方案、已登记的认证处理器的方案（按登记顺序）与有效期到质询全文。",
+  "evaluations": [
+    { "name": "fresh-equal-to-max-age", "authenticated": true, "authTime": ["1000000"], "actor": [], "now": 1000300, "maxAge": 300, "satisfied": true },
+    { "name": "fresh-well-within", "authenticated": true, "authTime": ["1000250"], "actor": [], "now": 1000300, "maxAge": 300, "satisfied": true },
+    { "name": "expired-by-one-second", "authenticated": true, "authTime": ["999999"], "actor": [], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_007" },
+    { "name": "fraction-within", "authenticated": true, "authTime": ["1000000.5"], "actor": [], "now": 1000300, "maxAge": 300, "satisfied": true },
+    { "name": "fraction-over", "authenticated": true, "authTime": ["999999.5"], "actor": [], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_007" },
+    { "name": "exponent-form", "authenticated": true, "authTime": ["1.0000003E6"], "actor": [], "now": 1000300, "maxAge": 300, "satisfied": true },
+    { "name": "auth-time-in-the-future", "authenticated": true, "authTime": ["1000400"], "actor": [], "now": 1000300, "maxAge": 300, "satisfied": true },
+    { "name": "negative-auth-time", "authenticated": true, "authTime": ["-5"], "actor": [], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_007" },
+    { "name": "zero-auth-time", "authenticated": true, "authTime": ["0"], "actor": [], "now": 300, "maxAge": 300, "satisfied": true },
+    { "name": "missing-auth-time", "authenticated": true, "authTime": [], "actor": [], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_007" },
+    { "name": "two-auth-time-values", "authenticated": true, "authTime": ["1000200", "1000250"], "actor": [], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_007" },
+    { "name": "auth-time-not-a-number", "authenticated": true, "authTime": ["recently"], "actor": [], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_007" },
+    { "name": "auth-time-empty", "authenticated": true, "authTime": [""], "actor": [], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_007" },
+    { "name": "auth-time-leading-space", "authenticated": true, "authTime": [" 1000250"], "actor": [], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_007" },
+    { "name": "auth-time-plus-sign", "authenticated": true, "authTime": ["+1000250"], "actor": [], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_007" },
+    { "name": "auth-time-leading-zero", "authenticated": true, "authTime": ["01000250"], "actor": [], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_007" },
+    { "name": "auth-time-trailing-dot", "authenticated": true, "authTime": ["1000250."], "actor": [], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_007" },
+    { "name": "auth-time-nan", "authenticated": true, "authTime": ["NaN"], "actor": [], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_007" },
+    { "name": "auth-time-infinity", "authenticated": true, "authTime": ["Infinity"], "actor": [], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_007" },
+    { "name": "auth-time-overflows-to-infinity", "authenticated": true, "authTime": ["1e400"], "actor": [], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_007" },
+    { "name": "auth-time-hex", "authenticated": true, "authTime": ["0x10"], "actor": [], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_007" },
+    { "name": "actor-even-when-fresh", "authenticated": true, "authTime": ["1000250"], "actor": ["3f2c1a"], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_008" },
+    { "name": "actor-with-empty-value", "authenticated": true, "authTime": ["1000250"], "actor": [""], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_008" },
+    { "name": "actor-before-auth-time", "authenticated": true, "authTime": [], "actor": ["3f2c1a"], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_008" },
+    { "name": "anonymous", "authenticated": false, "authTime": [], "actor": [], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_001" },
+    { "name": "anonymous-before-actor", "authenticated": false, "authTime": [], "actor": ["3f2c1a"], "now": 1000300, "maxAge": 300, "code": "SECURITY_DENIED_001" },
+    { "name": "one-second-window", "authenticated": true, "authTime": ["1000299"], "actor": [], "now": 1000300, "maxAge": 1, "satisfied": true }
+  ],
+  "challenges": [
+    { "name": "bearer", "presented": "Bearer", "schemes": ["Bearer"], "maxAge": 300, "challenge": "Bearer error=\"insufficient_user_authentication\", max_age=\"300\"" },
+    { "name": "bearer-written-in-lower-case", "presented": "bearer", "schemes": ["Bearer", "ApiKey"], "maxAge": 60, "challenge": "Bearer error=\"insufficient_user_authentication\", max_age=\"60\"" },
+    { "name": "other-scheme-only-names-it", "presented": "ApiKey", "schemes": ["Bearer", "ApiKey"], "maxAge": 300, "challenge": "ApiKey" },
+    { "name": "presented-scheme-not-registered", "presented": "Bearer", "schemes": ["ApiKey"], "maxAge": 120, "challenge": "Bearer error=\"insufficient_user_authentication\", max_age=\"120\"" }
+  ]
+}

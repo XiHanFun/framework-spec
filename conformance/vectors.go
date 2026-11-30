@@ -803,6 +803,35 @@ type ResourceNameVectors struct {
 	Invalid []ResourceNameCase `json:"invalid"`
 }
 
+// StepUpEvaluation 是一次二次验证的判定：AuthTime 与 Actor 是主体上 auth_time 与 act 声明的原值（空即没有），
+// Now 是现在的 Unix 秒，MaxAge 是有效期（秒）；满足时 Satisfied 为真，否则 Code 是错误码。
+type StepUpEvaluation struct {
+	Name          string   `json:"name"`
+	Authenticated bool     `json:"authenticated"`
+	AuthTime      []string `json:"authTime"`
+	Actor         []string `json:"actor"`
+	Now           int64    `json:"now"`
+	MaxAge        int64    `json:"maxAge"`
+	Satisfied     bool     `json:"satisfied"`
+	Code          string   `json:"code"`
+}
+
+// StepUpChallenge 是 HTTP 宿主为 SECURITY_DENIED_007 写的 WWW-Authenticate：Presented 是出示的凭据的方案，
+// Schemes 是已登记的认证处理器的方案（按登记顺序），Challenge 是质询全文。
+type StepUpChallenge struct {
+	Name      string   `json:"name"`
+	Presented string   `json:"presented"`
+	Schemes   []string `json:"schemes"`
+	MaxAge    int64    `json:"maxAge"`
+	Challenge string   `json:"challenge"`
+}
+
+// StepUpVectors 对应 security/step-up.json（RFC-0008「二次验证」，ADR-0365）：判定与 HTTP 质询。
+type StepUpVectors struct {
+	Evaluations []StepUpEvaluation `json:"evaluations"`
+	Challenges  []StepUpChallenge  `json:"challenges"`
+}
+
 // WebAuthnVectors 对应 security/webauthn.json；响应与凭据保持原样，形状见 RFC-0008「WebAuthn」。
 type WebAuthnVectors struct {
 	RelyingParty   WebAuthnRelyingParty `json:"relyingParty"`
@@ -924,6 +953,7 @@ var typedVectors = []TypedVector{
 	vectorFile[JobRetryDelayVectors]("scheduling/retry-delays.json"),
 	vectorFile[JobScheduleTextVectors]("scheduling/schedule-texts.json"),
 	vectorFile[ResourceNameVectors]("security/resource-names.json"),
+	vectorFile[StepUpVectors]("security/step-up.json"),
 	vectorFile[WebAuthnVectors]("security/webauthn.json"),
 	vectorFile[WorkflowExpressionFunctionVectors]("workflow/expression-functions.json"),
 	vectorFile[WorkflowExpressionLimitVectors]("workflow/expression-limits.json"),
@@ -956,6 +986,11 @@ func typed[T any]() (T, error) {
 // ResourceNames 读取资源名的文法样例。
 func ResourceNames() (ResourceNameVectors, error) {
 	return typed[ResourceNameVectors]()
+}
+
+// StepUp 读取二次验证的判定与质询样例。
+func StepUp() (StepUpVectors, error) {
+	return typed[StepUpVectors]()
 }
 
 // WebAuthn 读取 WebAuthn 注册与认证的样例。

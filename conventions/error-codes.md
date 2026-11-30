@@ -53,7 +53,7 @@ Sequence  = 三位数字，域内唯一，一经发布不复用
 | `KERNEL_VALIDATION_003` | 请求不满足操作契约的 JSON Schema（类型、必填、枚举、范围、长度、模式、元素数）；Validate 阶段拒绝，不进 Handle |
 | `KERNEL_VALIDATION_004` | 请求对象的自校验（`IValidatableObject`）失败；Validate 阶段拒绝，不进 Handle |
 | `KERNEL_VALIDATION_005` | 操作契约引用了未登记的权限码：装配完成时以 `FrameworkException` 抛出、启动失败（一次列出全部）；装配之后登记的操作（插件握手之后）在登记时返回，插件整体登记失败（RFC-0008，ADR-0071） |
-| `KERNEL_VALIDATION_006` | 要求授权而没有判定者：操作契约声明了权限码或策略，管道的 Authorize 阶段却没有中间件；或端点挂了授权要求，却没有装配授权能力（`security.authorization@1`）。装配完成或宿主建请求管道时以 `FrameworkException` 抛出、启动失败（一次列出全部）；装配之后登记的操作以同码的校验错误登记失败（参数 `id`、`owner`；ADR-0217） |
+| `KERNEL_VALIDATION_006` | 要求授权而没有判定者：操作契约声明了权限码、策略或二次验证的有效期（ADR-0365），管道的 Authorize 阶段却没有中间件；或端点挂了授权要求，却没有装配授权能力（`security.authorization@1`）。装配完成或宿主建请求管道时以 `FrameworkException` 抛出、启动失败（一次列出全部）；装配之后登记的操作以同码的校验错误登记失败（参数 `id`、`owner`；ADR-0217） |
 | `KERNEL_VALIDATION_007` | Provider 不认识查询用到的条件：查询所需的修订号（`query`、`required`）高于 Provider 编译时的修订号（`supported`）。Provider 不读不认识的条件、不给出放宽了的结果；升级 Provider 包即可（RFC-0001「Provider 契约的演进」，ADR-0228） |
 | `KERNEL_OPERATION_001` | 操作 ID 重复登记 |
 | `KERNEL_OPERATION_002` | 操作登记表已满 |
@@ -127,6 +127,8 @@ Sequence  = 三位数字，域内唯一，一经发布不复用
 | `SECURITY_DENIED_004` | 缺少权限 |
 | `SECURITY_DENIED_005` | WebAuthn 响应核对不通过：挑战、来源、RP ID、用户在场或验证、凭据、用户句柄或签名不符（参数 `reason`；RFC-0008「WebAuthn」，ADR-0170） |
 | `SECURITY_DENIED_006` | WebAuthn 签名计数没有增加：认证器可能被复制（参数 `stored`、`received`；ADR-0170） |
+| `SECURITY_DENIED_007` | 需要二次验证：操作声明了 `StepUpMaxAge`，主体没有 `auth_time`、它不合文法，或距今超过有效期（参数 `maxAge`，秒；HTTP 401 带 RFC 9470 的 `insufficient_user_authentication` 质询，gRPC `Unauthenticated`；RFC-0008「二次验证」，ADR-0365） |
+| `SECURITY_DENIED_008` | 代为操作的身份不能执行要求二次验证的操作：主体带 `act` 声明（模仿登录等），一律不满足二次验证（HTTP 403；RFC-0008「二次验证」，ADR-0365） |
 | `SECURITY_VALIDATION_001` | 不支持的认证方案或凭据格式不合法 |
 | `SECURITY_VALIDATION_002` | 条件无效：子句编译出错（属性未登记、运算符与值种类不搭配、条件值解析不了） |
 | `SECURITY_VALIDATION_003` | 条件属性的值不是登记的值种类 |

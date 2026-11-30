@@ -1,6 +1,6 @@
 # RFC-0008 认证与授权
 
-> 状态：已采纳（2026-10-27 修订：授予的数据库 Provider；2026-10-28 修订：权限收窄过滤器；2026-10-29 修订：凭据无效是认证失败、授予来源、条件、IP 归属地、绕过管道的端点；2026-11-01 修订：资源名文法、自己产生的租户声明跟随 TenantClaim、权限码文法；授予读不到不当作没有授予、操作引用的权限码装配时核对；插件声明的权限码由宿主登记、按名引用的策略与端点要求启动时核对；同日再修订：契约的策略在宿主的启动核对里核对、不论失败策略都拒绝启动，插件卸载撤回它声明的权限码；2026-11-04 修订：出站地址策略；2026-11-12 修订：WebAuthn；同日再修订：授予缓存在写入提交之后失效，资源名的租户段只用小写、整串匹配，授予的范围拆成平台、每个租户与租户专属；2026-11-14 修订：授予缓存走 `ICache`，失效作用于所有实例；2026-11-24 修订：凭据处理器不另传取消令牌并改名 ICredentialHandler，策略判定的结果改名 AuthorizationDecision；2026-11-27 修订：资源名的 ID 段不含孤立的代理项，新增向量 `resource-names.json`；同日再修订：资源名的 ID 段不含控制字符） | 日期：2026-10-21 | 对应 ADR：ADR-0027（授予的数据库 Provider）、ADR-0039（权限收窄过滤器）、ADR-0042（凭据无效映射 401）、ADR-0045（授予来源）、ADR-0046（条件）、ADR-0047（IP 归属地）、ADR-0051（绕过管道的端点）、ADR-0071（授予读不到以 503 结束、操作引用的权限码装配时核对）、ADR-0080（插件声明的权限码、策略与端点要求启动时核对）、ADR-0085（启动核对不归失败策略管、卸载撤回登记）、ADR-0117（出站地址策略）、ADR-0170（WebAuthn）、ADR-0194（授予缓存在提交之后失效）、ADR-0196（租户段只用小写）、ADR-0197（授予的范围）、ADR-0229（授予缓存走 ICache）、ADR-0263、ADR-0264、ADR-0321（资源名的 ID 段不含孤立的代理项）、ADR-0330（资源名的 ID 段不含控制字符） | 参考实现：`XiHan.Framework.Kernel`（出站地址策略）、`XiHan.Framework.Security.Abstractions`、`XiHan.Framework.Hosting.AspNetCore`（绕过管道的端点）、`XiHan.Framework.Security.InMemory`、`XiHan.Framework.Security.Jwt`、`XiHan.Framework.Security.OpenIdConnect`、`XiHan.Framework.Security.Database`、`XiHan.Framework.Security.Ip2Region`、`XiHan.Framework.Security.WebAuthn` | 一致性：`XiHan.Framework.Security.Conformance` | 一致性档：`security`
+> 状态：已采纳（2026-10-27 修订：授予的数据库 Provider；2026-10-28 修订：权限收窄过滤器；2026-10-29 修订：凭据无效是认证失败、授予来源、条件、IP 归属地、绕过管道的端点；2026-11-01 修订：资源名文法、自己产生的租户声明跟随 TenantClaim、权限码文法；授予读不到不当作没有授予、操作引用的权限码装配时核对；插件声明的权限码由宿主登记、按名引用的策略与端点要求启动时核对；同日再修订：契约的策略在宿主的启动核对里核对、不论失败策略都拒绝启动，插件卸载撤回它声明的权限码；2026-11-04 修订：出站地址策略；2026-11-12 修订：WebAuthn；同日再修订：授予缓存在写入提交之后失效，资源名的租户段只用小写、整串匹配，授予的范围拆成平台、每个租户与租户专属；2026-11-14 修订：授予缓存走 `ICache`，失效作用于所有实例；2026-11-24 修订：凭据处理器不另传取消令牌并改名 ICredentialHandler，策略判定的结果改名 AuthorizationDecision；2026-11-27 修订：资源名的 ID 段不含孤立的代理项，新增向量 `resource-names.json`；同日再修订：资源名的 ID 段不含控制字符；2026-11-30 修订：二次验证，新增向量 `step-up.json`） | 日期：2026-10-21 | 对应 ADR：ADR-0027（授予的数据库 Provider）、ADR-0039（权限收窄过滤器）、ADR-0042（凭据无效映射 401）、ADR-0045（授予来源）、ADR-0046（条件）、ADR-0047（IP 归属地）、ADR-0051（绕过管道的端点）、ADR-0071（授予读不到以 503 结束、操作引用的权限码装配时核对）、ADR-0080（插件声明的权限码、策略与端点要求启动时核对）、ADR-0085（启动核对不归失败策略管、卸载撤回登记）、ADR-0117（出站地址策略）、ADR-0170（WebAuthn）、ADR-0194（授予缓存在提交之后失效）、ADR-0196（租户段只用小写）、ADR-0197（授予的范围）、ADR-0229（授予缓存走 ICache）、ADR-0263、ADR-0264、ADR-0321（资源名的 ID 段不含孤立的代理项）、ADR-0330（资源名的 ID 段不含控制字符）、ADR-0365（二次验证） | 参考实现：`XiHan.Framework.Kernel`（出站地址策略）、`XiHan.Framework.Security.Abstractions`、`XiHan.Framework.Hosting.AspNetCore`（绕过管道的端点）、`XiHan.Framework.Security.InMemory`、`XiHan.Framework.Security.Jwt`、`XiHan.Framework.Security.OpenIdConnect`、`XiHan.Framework.Security.Database`、`XiHan.Framework.Security.Ip2Region`、`XiHan.Framework.Security.WebAuthn` | 一致性：`XiHan.Framework.Security.Conformance` | 一致性档：`security`
 
 ## 摘要
 
@@ -71,6 +71,23 @@
 5. 策略不存在返回 `SECURITY_NOTFOUND_001`（宁可拒绝，不可放行）；拒绝返回策略给出的原因，未给出时为 `SECURITY_DENIED_002`。契约的权限码与策略、端点元数据都已在启动时核对（第 2、4 条），这条路径只剩启动时看不到的要求：应用代码以 `RequireAuthorization` 显式写入的要求、启动之后才加进来的端点。
 6. 内置策略：`authenticated`（已认证）；`permission:<code>`（匿名先按 `SECURITY_DENIED_001` 拒绝，缺权限返回 `SECURITY_DENIED_004`）。
 7. 策略判定（内核 `IPolicy.EvaluateAsync`）返回 `Result<AuthorizationDecision>`（ADR-0071；2026-11-24 改名，ADR-0264，原名 `AuthorizationResult`）：成功是允许或拒绝；失败是无法判定——判定依赖的授予存储、授予来源或收窄过滤器读不到数据（`SECURITY_UNAVAILABLE_001`）。Authorize 阶段以该失败结束调用（HTTP 503，gRPC `Unavailable`），既不放行，也不改写成拒绝（403）。权限策略把检查器的失败原样作为判定失败返回。
+
+## 二次验证（2026-11-30 增补，ADR-0365）
+
+敏感操作（改密钥、调余额、批量删除、导出敏感数据、审批）除了权限，还要求调用者最近验证过身份。框架只负责声明与拦截；怎么验证、验证之后怎么换发令牌由应用负责。
+
+1. 声明：操作契约的 `StepUpMaxAge`（RFC-0011「契约」）是最近一次认证的有效期，单位秒，正整数，与 OpenID Connect 的 `max_age`、RFC 9470 的 `max_age` 同义；缺省没有要求。它与契约的权限码或策略一起判定，不互相顶替：声明了权限码的操作同样检查它，没有权限码与策略的操作也要求已认证。
+2. 判定在 Authorize 阶段：写入上下文的要求与契约推导的权限码或策略全部满足之后，按顺序：
+   1. 主体未认证：`SECURITY_DENIED_001`。
+   2. 主体带 `act` 声明（RFC 8693 §4.1，表示以别人的身份代为操作，模仿登录即此类），不论声明的值：`SECURITY_DENIED_008`。模仿身份一律不满足，也不能在模仿状态下完成验证；敏感操作只能由本人做。
+   3. 取 `auth_time` 声明（OpenID Connect Core §2：最近一次认证的时刻，自 1970-01-01T00:00:00Z 起的秒数，可带小数）。没有、出现不止一个值、值不是 JSON 数字的写法（`-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?`，不带前后空白、不收 `+` 号、`NaN` 与 `Infinity`）或换算出的数不是有限数：`SECURITY_DENIED_007`。
+   4. 现在减 `auth_time` 大于 `StepUpMaxAge`：`SECURITY_DENIED_007`；等于即满足。`auth_time` 晚于现在（签发方的时钟快）视为满足：令牌已经过签名核对，这个声明出自签发方。
+   - 现在取宿主的时间源（.NET 为容器里的 `TimeProvider`），比较按秒的实数，不取整。
+   - 声明名固定为 `auth_time` 与 `act`，不随 `SecurityOptions` 的声明名配置变化。服务主体（API Key、客户端凭据）通常没有 `auth_time`，调用要求二次验证的操作一律是 `SECURITY_DENIED_007`。
+3. `SECURITY_DENIED_007` 的 `details` 带 `maxAge`（秒，即契约的 `StepUpMaxAge`）。客户端据此让用户重新验证，换来 `auth_time` 更新的令牌后重试。可用的验证方式由应用自己公布，不在错误里。
+4. 协议映射：HTTP 为 401，带 RFC 9470 §3 的质询 `Bearer error="insufficient_user_authentication", max_age="<秒>"`（`protocol/http.md`）；gRPC 为 `Unauthenticated`（`protocol/grpc.md`）；MCP 的 `tools/call` 与其他授权失败一样是 `isError` 结果。`SECURITY_DENIED_008` 是已认证但不被允许，HTTP 403、gRPC `PermissionDenied`。
+5. 没有装配授权能力时，声明了 `StepUpMaxAge` 的操作与声明了权限码的一样不会被判定：装配完成时以 `KERNEL_VALIDATION_006` 启动失败，此后登记的操作登记失败（「授权」第 4 条）。
+6. 插件协议的操作声明（`OperationDeclaration`）不带这个字段：代理操作不能声明二次验证。
 
 ## 资源名（2026-11-01 增补）
 
@@ -199,6 +216,8 @@ IP 归属地（ADR-0047）是能力 `security.ip-region@1`：`IIpRegionResolver.
 授权 Provider 必须让其 `IPermissionGrantStore` 通过 `PermissionGrantStoreConformance`。套件的「存储不可达」用例要求 Provider 给出一个背后存储不可达的实例（覆写 `CreateUnavailableStoreAsync`），读取必须返回 `SECURITY_UNAVAILABLE_001` 而不是空集合；只有进程内、读取不会失败的存储（内存实现）可以不给，该用例跳过。
 
 资源名的实现要逐条回放 `conformance/vectors/security/resource-names.json`（2026-11-27 增补，ADR-0321）：合法与不合法的资源名，合法的解析之后再写出与原文相同；含孤立代理项的样例以 `utf16` 列出 UTF-16 码元，组字符串的写法同 RFC-0012「一致性」。
+
+二次验证的实现要逐条回放 `conformance/vectors/security/step-up.json`（2026-11-30 增补，ADR-0365）：`evaluations` 是主体（是否认证、`auth_time` 与 `act` 声明的原值）、现在（Unix 秒）与有效期到判定结果（满足，或错误码）；`challenges` 是 HTTP 宿主为 `SECURITY_DENIED_007` 写的 `WWW-Authenticate`（出示凭据的方案、已登记的方案到质询全文）。
 
 WebAuthn 的实现要逐条回放 `conformance/vectors/security/webauthn.json`：注册与认证的样例响应及期望结果（成功时的凭据与签名计数，失败时的错误码与 `reason`）。
 
