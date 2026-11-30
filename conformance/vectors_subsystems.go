@@ -127,6 +127,72 @@ type CloudEventEnvelopeVectors struct {
 	Invalid     []CloudEventRejection `json:"invalid"`
 }
 
+// DelayTierConfiguration 是一份档位配置：Values 是配置里的各项文本，TiersSeconds 是读出的档位（升序；不合法的样例为 nil）。
+type DelayTierConfiguration struct {
+	Name         string   `json:"name"`
+	Values       []string `json:"values"`
+	TiersSeconds []int64  `json:"tiersSeconds"`
+}
+
+// DelayTierConfigurations 是档位配置的合法与不合法样例。
+type DelayTierConfigurations struct {
+	Valid   []DelayTierConfiguration `json:"valid"`
+	Invalid []DelayTierConfiguration `json:"invalid"`
+}
+
+// DelayTierSelection 是一次选档：TiersSeconds 为 nil 表示缺省档位，TierMs 为 nil 表示直接投递。
+type DelayTierSelection struct {
+	Name         string  `json:"name"`
+	TiersSeconds []int64 `json:"tiersSeconds"`
+	RemainingMs  int64   `json:"remainingMs"`
+	TierMs       *int64  `json:"tierMs"`
+}
+
+// DelayTierVectors 对应 messaging/delay-tiers.json（RFC-0009「延迟投递」第 6 条，ADR-0366）：缺省档位、档位配置与按剩余延迟选档。
+type DelayTierVectors struct {
+	DefaultSeconds []int64                 `json:"defaultSeconds"`
+	MinSeconds     int64                   `json:"minSeconds"`
+	MaxSeconds     int64                   `json:"maxSeconds"`
+	MaxCount       int                     `json:"maxCount"`
+	Configurations DelayTierConfigurations `json:"configurations"`
+	Selections     []DelayTierSelection    `json:"selections"`
+}
+
+// OutboxBacklogRow 是发件箱的一行：时刻都是相对同一个起点的毫秒数，NotBeforeMs 为 nil 表示立即发布的行，NextAttemptAtMs 为 nil 表示旧行。
+type OutboxBacklogRow struct {
+	CreatedAtMs     int64  `json:"createdAtMs"`
+	NotBeforeMs     *int64 `json:"notBeforeMs"`
+	NextAttemptAtMs *int64 `json:"nextAttemptAtMs"`
+	Attempts        int    `json:"attempts"`
+	Dispatched      bool   `json:"dispatched"`
+	DeadLettered    bool   `json:"deadLettered"`
+}
+
+// OutboxBacklogCase 是一组行在某一时刻数出的积压：OldestPendingMs 为 nil 表示没有该投递的未投递行。
+type OutboxBacklogCase struct {
+	Name            string             `json:"name"`
+	NowMs           int64              `json:"nowMs"`
+	Rows            []OutboxBacklogRow `json:"rows"`
+	Pending         int                `json:"pending"`
+	OldestPendingMs *int64             `json:"oldestPendingMs"`
+	DeadLettered    int                `json:"deadLettered"`
+}
+
+// OutboxBacklogVectors 对应 messaging/outbox-backlog.json（RFC-0009「发件箱」的健康项，ADR-0366）。
+type OutboxBacklogVectors struct {
+	Cases []OutboxBacklogCase `json:"cases"`
+}
+
+// DelayTiers 读取延迟投递档位的向量。
+func DelayTiers() (DelayTierVectors, error) {
+	return typed[DelayTierVectors]()
+}
+
+// OutboxBacklog 读取发件箱积压计数的向量。
+func OutboxBacklog() (OutboxBacklogVectors, error) {
+	return typed[OutboxBacklogVectors]()
+}
+
 // Topics 读取消息主题文法与死信主题的向量。
 func Topics() (TopicVectors, error) {
 	return typed[TopicVectors]()

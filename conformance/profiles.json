@@ -158,8 +158,10 @@
       "documents": ["rfcs/0009-messaging.md"],
       "vectors": [
         "messaging/cloudevents-envelopes.json",
+        "messaging/delay-tiers.json",
         "messaging/envelope-extensions.json",
         "messaging/instance-ids.json",
+        "messaging/outbox-backlog.json",
         "messaging/outbox-backoff.json",
         "messaging/topics.json"
       ],

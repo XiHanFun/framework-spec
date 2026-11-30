@@ -1,0 +1,215 @@
+{
+  "$comment": "发件箱健康项 messaging.outbox.backlog 数的积压（RFC-0009「发件箱」的健康项，ADR-0272、ADR-0366）。每个用例是一组发件箱行与此刻（nowMs），时刻都是相对同一个起点的毫秒数：createdAtMs 是创建时间，notBeforeMs 是 NotBefore（null 为立即发布的行），nextAttemptAtMs 是下一次投递时间（null 为旧行），attempts 是已尝试次数，dispatched 与 deadLettered 表示已投递、已进死信。期望：pending 是该投递的未投递行数（没有投递成功、没有进死信、NotBefore 为空或不晚于此刻，含退避中的），oldestPendingMs 是其中最老一条的等待时间（从 NotBefore 起算，为空时从创建时间起算；起算的时刻在此刻之后时为 0；没有这样的行为 null），deadLettered 是死信行数。健康数据里的 oldestPendingSeconds 是 oldestPendingMs 向下取整到秒。期望值由正文的规则给出，并经 .NET 参考实现（内存持久化上的健康项）逐条对过。",
+  "cases": [
+    {
+      "name": "空发件箱",
+      "nowMs": 0,
+      "rows": [],
+      "pending": 0,
+      "oldestPendingMs": null,
+      "deadLettered": 0
+    },
+    {
+      "name": "立即发布的未投递行从创建时间起算",
+      "nowMs": 600000,
+      "rows": [
+        {
+          "createdAtMs": 0,
+          "notBeforeMs": null,
+          "nextAttemptAtMs": 0,
+          "attempts": 0,
+          "dispatched": false,
+          "deadLettered": false
+        }
+      ],
+      "pending": 1,
+      "oldestPendingMs": 600000,
+      "deadLettered": 0
+    },
+    {
+      "name": "下一次投递时间为空的旧行按立即发布的算",
+      "nowMs": 600000,
+      "rows": [
+        {
+          "createdAtMs": 0,
+          "notBeforeMs": null,
+          "nextAttemptAtMs": null,
+          "attempts": 0,
+          "dispatched": false,
+          "deadLettered": false
+        }
+      ],
+      "pending": 1,
+      "oldestPendingMs": 600000,
+      "deadLettered": 0
+    },
+    {
+      "name": "还没到 NotBefore 的排期行不算",
+      "nowMs": 600000,
+      "rows": [
+        {
+          "createdAtMs": 0,
+          "notBeforeMs": 86400000,
+          "nextAttemptAtMs": 86400000,
+          "attempts": 0,
+          "dispatched": false,
+          "deadLettered": false
+        }
+      ],
+      "pending": 0,
+      "oldestPendingMs": null,
+      "deadLettered": 0
+    },
+    {
+      "name": "正好到 NotBefore 的排期行算，等待 0",
+      "nowMs": 86400000,
+      "rows": [
+        {
+          "createdAtMs": 0,
+          "notBeforeMs": 86400000,
+          "nextAttemptAtMs": 86400000,
+          "attempts": 0,
+          "dispatched": false,
+          "deadLettered": false
+        }
+      ],
+      "pending": 1,
+      "oldestPendingMs": 0,
+      "deadLettered": 0
+    },
+    {
+      "name": "过了 NotBefore 的排期行从 NotBefore 起算",
+      "nowMs": 90000000,
+      "rows": [
+        {
+          "createdAtMs": 0,
+          "notBeforeMs": 86400000,
+          "nextAttemptAtMs": 86400000,
+          "attempts": 0,
+          "dispatched": false,
+          "deadLettered": false
+        }
+      ],
+      "pending": 1,
+      "oldestPendingMs": 3600000,
+      "deadLettered": 0
+    },
+    {
+      "name": "退避中的立即发布行照样算，从创建时间起算",
+      "nowMs": 600000,
+      "rows": [
+        {
+          "createdAtMs": 0,
+          "notBeforeMs": null,
+          "nextAttemptAtMs": 900000,
+          "attempts": 2,
+          "dispatched": false,
+          "deadLettered": false
+        }
+      ],
+      "pending": 1,
+      "oldestPendingMs": 600000,
+      "deadLettered": 0
+    },
+    {
+      "name": "到期之后失败、退避中的排期行从 NotBefore 起算",
+      "nowMs": 87000000,
+      "rows": [
+        {
+          "createdAtMs": 0,
+          "notBeforeMs": 86400000,
+          "nextAttemptAtMs": 87300000,
+          "attempts": 1,
+          "dispatched": false,
+          "deadLettered": false
+        }
+      ],
+      "pending": 1,
+      "oldestPendingMs": 600000,
+      "deadLettered": 0
+    },
+    {
+      "name": "已投递的不算，死信另计",
+      "nowMs": 600000,
+      "rows": [
+        {
+          "createdAtMs": 0,
+          "notBeforeMs": null,
+          "nextAttemptAtMs": 0,
+          "attempts": 1,
+          "dispatched": true,
+          "deadLettered": false
+        },
+        {
+          "createdAtMs": 0,
+          "notBeforeMs": null,
+          "nextAttemptAtMs": 0,
+          "attempts": 10,
+          "dispatched": false,
+          "deadLettered": true
+        },
+        {
+          "createdAtMs": 0,
+          "notBeforeMs": 86400000,
+          "nextAttemptAtMs": 86400000,
+          "attempts": 10,
+          "dispatched": false,
+          "deadLettered": true
+        }
+      ],
+      "pending": 0,
+      "oldestPendingMs": null,
+      "deadLettered": 2
+    },
+    {
+      "name": "取等待最久的一条，还没到期的排期行不参与",
+      "nowMs": 1000000,
+      "rows": [
+        {
+          "createdAtMs": 100000,
+          "notBeforeMs": null,
+          "nextAttemptAtMs": 100000,
+          "attempts": 0,
+          "dispatched": false,
+          "deadLettered": false
+        },
+        {
+          "createdAtMs": 0,
+          "notBeforeMs": 50000,
+          "nextAttemptAtMs": 50000,
+          "attempts": 0,
+          "dispatched": false,
+          "deadLettered": false
+        },
+        {
+          "createdAtMs": 0,
+          "notBeforeMs": 2000000,
+          "nextAttemptAtMs": 2000000,
+          "attempts": 0,
+          "dispatched": false,
+          "deadLettered": false
+        }
+      ],
+      "pending": 2,
+      "oldestPendingMs": 950000,
+      "deadLettered": 0
+    },
+    {
+      "name": "创建时间在此刻之后（时钟回拨）时等待 0",
+      "nowMs": 0,
+      "rows": [
+        {
+          "createdAtMs": 60000,
+          "notBeforeMs": null,
+          "nextAttemptAtMs": 60000,
+          "attempts": 0,
+          "dispatched": false,
+          "deadLettered": false
+        }
+      ],
+      "pending": 1,
+      "oldestPendingMs": 0,
+      "deadLettered": 0
+    }
+  ]
+}

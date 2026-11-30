@@ -1,0 +1,364 @@
+{
+  "$comment": "延迟投递的档位（RFC-0009「延迟投递」第 6 条，ADR-0366）。defaultSeconds 是缺省档位（整秒，升序）；minSeconds 与 maxSeconds 是一个档位的取值范围，maxCount 是档位个数的上限。configurations 是配置 DelayTiersSeconds 读出的档位：values 是配置里的各项文本（次序不限，只收十进制数字），valid 的 tiersSeconds 是读出的档位（升序），invalid 必须拒绝（不是整秒、越界、重复、个数超过上限），tiersSeconds 为 null，整个配置不合法即启动失败。selections 按剩余延迟（NotBefore 减去现在，毫秒）选档：tiersSeconds 为 null 时用 defaultSeconds；tierMs 是进的档位（毫秒），为 null 表示剩余延迟不大于 0、直接投递。选档：不超过剩余延迟的最大档位，剩余延迟不到最小档位时取最小档位。期望值由正文的规则给出，并与 .NET 参考实现（MessageDelayTiers）逐条对过。",
+  "defaultSeconds": [
+    1,
+    5,
+    10,
+    30,
+    60,
+    300,
+    600,
+    1800,
+    3600,
+    7200,
+    21600,
+    43200,
+    86400
+  ],
+  "minSeconds": 1,
+  "maxSeconds": 86400,
+  "maxCount": 32,
+  "configurations": {
+    "valid": [
+      {
+        "name": "一个档位",
+        "values": [
+          "1"
+        ],
+        "tiersSeconds": [
+          1
+        ]
+      },
+      {
+        "name": "次序不限，读出后升序",
+        "values": [
+          "30",
+          "5",
+          "1"
+        ],
+        "tiersSeconds": [
+          1,
+          5,
+          30
+        ]
+      },
+      {
+        "name": "上限 1 天",
+        "values": [
+          "86400"
+        ],
+        "tiersSeconds": [
+          86400
+        ]
+      },
+      {
+        "name": "正好 32 个",
+        "values": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "32"
+        ],
+        "tiersSeconds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
+        ]
+      }
+    ],
+    "invalid": [
+      {
+        "name": "0 秒",
+        "values": [
+          "0"
+        ],
+        "tiersSeconds": null
+      },
+      {
+        "name": "超过 1 天",
+        "values": [
+          "86401"
+        ],
+        "tiersSeconds": null
+      },
+      {
+        "name": "负数",
+        "values": [
+          "-1"
+        ],
+        "tiersSeconds": null
+      },
+      {
+        "name": "带正号",
+        "values": [
+          "+5"
+        ],
+        "tiersSeconds": null
+      },
+      {
+        "name": "小数",
+        "values": [
+          "1.5"
+        ],
+        "tiersSeconds": null
+      },
+      {
+        "name": "不是数字",
+        "values": [
+          "abc"
+        ],
+        "tiersSeconds": null
+      },
+      {
+        "name": "空串",
+        "values": [
+          ""
+        ],
+        "tiersSeconds": null
+      },
+      {
+        "name": "超出 32 位整数",
+        "values": [
+          "99999999999"
+        ],
+        "tiersSeconds": null
+      },
+      {
+        "name": "重复的档位",
+        "values": [
+          "5",
+          "5"
+        ],
+        "tiersSeconds": null
+      },
+      {
+        "name": "33 个",
+        "values": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "32",
+          "33"
+        ],
+        "tiersSeconds": null
+      }
+    ]
+  },
+  "selections": [
+    {
+      "name": "剩余 0 即投递",
+      "tiersSeconds": null,
+      "remainingMs": 0,
+      "tierMs": null
+    },
+    {
+      "name": "剩余为负即投递",
+      "tiersSeconds": null,
+      "remainingMs": -5000,
+      "tierMs": null
+    },
+    {
+      "name": "剩余 1 毫秒，不到最小档位，取最小档位",
+      "tiersSeconds": null,
+      "remainingMs": 1,
+      "tierMs": 1000
+    },
+    {
+      "name": "剩余 999 毫秒",
+      "tiersSeconds": null,
+      "remainingMs": 999,
+      "tierMs": 1000
+    },
+    {
+      "name": "剩余正好 1 秒",
+      "tiersSeconds": null,
+      "remainingMs": 1000,
+      "tierMs": 1000
+    },
+    {
+      "name": "剩余 4999 毫秒",
+      "tiersSeconds": null,
+      "remainingMs": 4999,
+      "tierMs": 1000
+    },
+    {
+      "name": "剩余正好 5 秒",
+      "tiersSeconds": null,
+      "remainingMs": 5000,
+      "tierMs": 5000
+    },
+    {
+      "name": "剩余 7 秒",
+      "tiersSeconds": null,
+      "remainingMs": 7000,
+      "tierMs": 5000
+    },
+    {
+      "name": "剩余差 1 毫秒到 1 分钟",
+      "tiersSeconds": null,
+      "remainingMs": 59999,
+      "tierMs": 30000
+    },
+    {
+      "name": "剩余正好 1 分钟",
+      "tiersSeconds": null,
+      "remainingMs": 60000,
+      "tierMs": 60000
+    },
+    {
+      "name": "剩余差 1 毫秒到 1 小时",
+      "tiersSeconds": null,
+      "remainingMs": 3599999,
+      "tierMs": 1800000
+    },
+    {
+      "name": "剩余正好 1 天",
+      "tiersSeconds": null,
+      "remainingMs": 86400000,
+      "tierMs": 86400000
+    },
+    {
+      "name": "剩余 30 天，超过最大档位，取最大档位",
+      "tiersSeconds": null,
+      "remainingMs": 2592000000,
+      "tierMs": 86400000
+    },
+    {
+      "name": "自定义档位，不到最小档位",
+      "tiersSeconds": [
+        10,
+        60
+      ],
+      "remainingMs": 5000,
+      "tierMs": 10000
+    },
+    {
+      "name": "自定义档位，正好最小档位",
+      "tiersSeconds": [
+        10,
+        60
+      ],
+      "remainingMs": 10000,
+      "tierMs": 10000
+    },
+    {
+      "name": "自定义档位，两档之间",
+      "tiersSeconds": [
+        10,
+        60
+      ],
+      "remainingMs": 59999,
+      "tierMs": 10000
+    },
+    {
+      "name": "自定义档位，超过最大档位",
+      "tiersSeconds": [
+        10,
+        60
+      ],
+      "remainingMs": 70000,
+      "tierMs": 60000
+    },
+    {
+      "name": "只有一个档位，剩余很短",
+      "tiersSeconds": [
+        30
+      ],
+      "remainingMs": 1,
+      "tierMs": 30000
+    },
+    {
+      "name": "只有一个档位，剩余很长",
+      "tiersSeconds": [
+        30
+      ],
+      "remainingMs": 100000,
+      "tierMs": 30000
+    }
+  ]
+}

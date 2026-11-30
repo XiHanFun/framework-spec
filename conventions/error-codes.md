@@ -117,6 +117,7 @@ Sequence  = 三位数字，域内唯一，一经发布不复用
 | `MESSAGING_UNAVAILABLE_002` | 队列已满 |
 | `MESSAGING_UNAVAILABLE_004` | 发件箱的积压超过健康阈值：未投递的行数超过 `HealthMaxPending`，或最老一条的等待时间超过 `HealthMaxPendingAge`（健康项 `messaging.outbox.backlog` 降级的原因，参数 `pending`、`maxPending`、`oldestSeconds`、`maxOldestSeconds`；RFC-0009「发件箱」，ADR-0272） |
 | `MESSAGING_UNAVAILABLE_005` | 发件箱的死信行数超过健康阈值 `HealthMaxDeadLettered`（健康项 `messaging.outbox.backlog` 降级的原因，参数 `deadLettered`、`maxDeadLettered`；积压同时超过时报告 `MESSAGING_UNAVAILABLE_004`；ADR-0272） |
+| `MESSAGING_UNAVAILABLE_006` | 延迟投递的排期已满：内存实现排着的消息达到 `MaxScheduledMessages`，或 Redis 上一个主题的延迟集合加上这一批超过 `MaxScheduledMessages`（逐项结果，整批每一项同一个错误，参数 `topic`、`capacity`；RFC-0009「延迟投递」，ADR-0366） |
 | `MESSAGING_NOTFOUND_001` | 发件箱消息不存在：重投死信时哪个库里都没有这一行（逐项结果，参数 `id`；ADR-0272） |
 | `MESSAGING_CONFLICT_001` | 发件箱消息不在死信里：重投只对死信行，待投递、退避中或已投递的行不改动（逐项结果，参数 `id`；ADR-0272） |
 | `MESSAGING_UNEXPECTED_001` | 处理器抛出未处理异常（代理侧记录） |

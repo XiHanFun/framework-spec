@@ -34,6 +34,7 @@ Version        = %x31-39 *DIGIT  ; 不带前导零的正整数，不超过 21474
 | `persistence.relational` / `persistence.document` | 仓储、工作单元、迁移（`persistence.document` 保留，尚无实现） |
 | `caching.local` / `caching.distributed` | 缓存与分布式锁 |
 | `messaging.queue` / `messaging.stream` | 队列与流 |
+| `messaging.delayed` | 延迟投递：不早于给定时刻投递（RFC-0009「延迟投递」，ADR-0366） |
 | `security.authentication` / `security.authorization` | 认证与授权 |
 | `security.ip-region` | IP 归属地解析（RFC-0008，离线、可不装） |
 | `security.webauthn` | 通行密钥仪式的选项生成与响应校验（RFC-0008，可不装） |

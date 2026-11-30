@@ -41,6 +41,8 @@ Go 模块 `github.com/xihanfun/framework-spec/conformance`。
 | `messaging/topics.json` | 消息主题文法的合法与不合法样例（含 128 个字符的上限两侧）、死信后缀的缺省值与死信主题 | RFC-0009「信封」 |
 | `messaging/envelope-extensions.json` | CloudEvents 扩展属性名的文法与保留名，扩展属性与 Baggage 键的对应，承载追踪与分区键的扩展，不进入消息的 Baggage 键 | RFC-0009「信封」、`conventions/baggage-keys.md` |
 | `messaging/instance-ids.json` | 消息子系统实例标识文法的合法与不合法样例（含 64 个字符的上限两侧） | RFC-0009「订阅方式」第 6 条 |
+| `messaging/delay-tiers.json` | 延迟投递的档位：缺省档位、档位配置（`DelayTiersSeconds`）的合法与不合法样例、按剩余延迟选档（不超过剩余延迟的最大档位，不到最小档位取最小档位，不大于 0 时投递） | RFC-0009「延迟投递」 |
+| `messaging/outbox-backlog.json` | 发件箱健康项数的积压：一组行与此刻，算出该投递的未投递条数、最老一条的等待时间与死信条数（还没到 `NotBefore` 的不算，退避中的算，从 `NotBefore` 或创建时间起算），期望值经 .NET 对过 | RFC-0009「发件箱」 |
 | `messaging/outbox-backoff.json` | 发件箱失败之后的退避间隔（次数很大时截在上限而不溢出，上限远大于间隔时照样到得了上限）与进死信的时机，期望值由 .NET 算出 | RFC-0009「发件箱」 |
 | `messaging/cloudevents-envelopes.json` | 信封的 CloudEvents 结构化 JSON 编码：必须读得出的文档与读出的信封，必须拒绝的文档（没过 JSON 文本的共同检查、`time` 不合文法、`dataschema` 是空串或不是字符串、`data` 与 `data_base64` 同时出现、扩展属性的值是对象或数组等），读出的信封带不带 `dataschema` 都有，期望值由 .NET 算出 | RFC-0009「信封」、`protocol/cloudevents.md` |
 | `multitenancy/tenant-ids.json` | 租户 ID 文法的合法与不合法样例（只用小写，含 64 个字符的上限两侧），期望值由 .NET 算出 | RFC-0007「租户 ID」 |

@@ -63,6 +63,45 @@ var subsystemChecks = map[string]func(t *testing.T) any{
 		uniqueNames(t, "outbox backoff", names)
 		return backoff
 	},
+	"messaging/delay-tiers.json": func(t *testing.T) any {
+		tiers, err := conformance.DelayTiers()
+		if err != nil || len(tiers.DefaultSeconds) == 0 || tiers.MinSeconds <= 0 || tiers.MaxSeconds < tiers.MinSeconds || tiers.MaxCount <= 0 || len(tiers.Configurations.Valid) == 0 || len(tiers.Configurations.Invalid) == 0 || len(tiers.Selections) == 0 {
+			t.Errorf("delay tiers: %v", err)
+		}
+		var names []string
+		for _, c := range tiers.Configurations.Valid {
+			names = append(names, c.Name)
+			if len(c.Values) == 0 || len(c.TiersSeconds) == 0 {
+				t.Errorf("delay tier configuration %q is incomplete", c.Name)
+			}
+		}
+		for _, c := range tiers.Configurations.Invalid {
+			names = append(names, c.Name)
+			if len(c.Values) == 0 || c.TiersSeconds != nil {
+				t.Errorf("invalid delay tier configuration %q must list values and no tiers", c.Name)
+			}
+		}
+		for _, c := range tiers.Selections {
+			names = append(names, c.Name)
+		}
+		uniqueNames(t, "delay tiers", names)
+		return tiers
+	},
+	"messaging/outbox-backlog.json": func(t *testing.T) any {
+		backlog, err := conformance.OutboxBacklog()
+		if err != nil || len(backlog.Cases) == 0 {
+			t.Errorf("outbox backlog: %v", err)
+		}
+		var names []string
+		for _, c := range backlog.Cases {
+			names = append(names, c.Name)
+			if c.Rows == nil || c.Pending < 0 || c.DeadLettered < 0 || (c.Pending == 0) != (c.OldestPendingMs == nil) {
+				t.Errorf("outbox backlog case %q is incomplete", c.Name)
+			}
+		}
+		uniqueNames(t, "outbox backlog", names)
+		return backlog
+	},
 	"messaging/cloudevents-envelopes.json": func(t *testing.T) any {
 		envelopes, err := conformance.CloudEventEnvelopes()
 		if err != nil || envelopes.ContentType == "" || envelopes.Code == "" || len(envelopes.Valid) == 0 || len(envelopes.Invalid) == 0 {
