@@ -24,6 +24,8 @@
 
 `MapXiHanWebhooks(prefix)` 以路由模板 `{prefix}/{kind}/{**subpath}` 映射 `GET` 与 `POST`，缺省前缀 `/webhooks`。`subpath` 可以为空（`{prefix}/{kind}` 同样匹配），交给接收方区分同一类型下的不同来源（例如商户账号）。`GET` 用于对方的地址校验握手（回显挑战串之类）。
 
+节点角色（2026-11-30 写明，ADR-0370）：入站端点是 HTTP 端点，本节点没有 `http` 角色（RFC-0002「节点角色」）时 `MapXiHanWebhooks()` 不映射，返回不含端点的路由组；没有装配 Webhook 协议特性照样在映射时报出。没有配置节点角色时照常映射。
+
 端点不经宿主的内核管道（不经 `UseXiHan()` 的认证、授权与 Problem Details 回写），由适配器自己完成整条流程：
 
 - **不认凭据**：`Authorization` 与 `Cookie` 都不解释，不产生主体。调用方的身份只由接收方的验签确定；`Authorization` 照原样留在原始报文里，接收方可以拿它验签。

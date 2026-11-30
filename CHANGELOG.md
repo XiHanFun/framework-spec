@@ -4,6 +4,7 @@
 
 ## 未发布
 
+- MINOR：`protocol/webhooks.md`「端点」写明没有 `http` 角色的节点不映射入站端点，与其他 HTTP 端点同一规则（ADR-0370）。
 - MINOR：RFC-0005 新增「实体过滤器」：应用按实体登记 `IEntityFilter<TEntity>`，每个作用域解析一次，仓储的查找、列表、计数与更新、删除取行时施加，范围外的行视为不存在（写返回 `PERSISTENCE_NOTFOUND_001`）；过滤器失败时调用以它的错误结束；按名暂停要带原因、记日志并通知观察者；SqlSugar 的直查入口 `VisibleAsync<TEntity>(filters, ct)` 施加同一组条件。`conventions/error-codes.md` 的 `PERSISTENCE_NOTFOUND_001` 写明含不满足实体过滤器（ADR-0367）。
 - MINOR：RFC-0008 新增「二次验证」：操作契约的 `StepUpMaxAge`（秒）与权限码或策略一同在 Authorize 阶段判定；主体未认证为 `SECURITY_DENIED_001`，带 `act` 声明（模仿等代为操作的身份）一律为 `SECURITY_DENIED_008`，`auth_time` 没有、不合文法或距今超过有效期为 `SECURITY_DENIED_007`（`details.maxAge`）。RFC-0011 的契约增加 `StepUpMaxAge`；`protocol/http.md` 把 `SECURITY_DENIED_007` 映射为 401 并带 RFC 9470 的 `insufficient_user_authentication` 质询，OpenAPI 带 `x-xihan-step-up-max-age`；`protocol/grpc.md` 映射为 `Unauthenticated`；`KERNEL_VALIDATION_006` 同样覆盖声明了二次验证的操作。新增向量 `security/step-up.json`（`security` 档）（ADR-0365）。
 - MINOR：RFC-0002 新增可选成员 `nodeRoles` 与「节点角色」一节：节点在 `XiHan:Hosting:Roles` 以列表声明角色，没有配置就是全部角色，与以前相同；声明了 `nodeRoles` 的特性只在角色相交的节点上启动，其余节点照常装配、不启动。框架认识两个角色：没有 `http` 的节点不映射协议适配器的端点，没有 `worker` 的节点不消费消息、调度引擎不轮询也不参与选主；RFC-0009、RFC-0012、RFC-0013 与 `protocol/http.md`、`grpc.md`、`mcp.md`、`cloudevents.md` 各写明这一条。清单 Schema 加 `nodeRoles`（至少一项、不重复、每项 `^[a-z][a-z0-9-]*$` 且不超过 64 个字符），写出排在 `activation` 之后、没有时不写；插件清单写了它在跨字段一步报 `primitives.manifest.node_roles_not_allowed`。新增错误码 `KERNEL_HOSTING_006`（节点角色配置不合法）；向量 `manifest/manifests.json` 加上声明节点角色的合法与不合法清单，`primitives/kernel-messages.json` 加上新的消息键。（ADR-0370）
