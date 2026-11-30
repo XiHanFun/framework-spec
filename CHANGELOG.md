@@ -4,6 +4,7 @@
 
 ## 未发布
 
+- MINOR：RFC-0005 新增「实体过滤器」：应用按实体登记 `IEntityFilter<TEntity>`，每个作用域解析一次，仓储的查找、列表、计数与更新、删除取行时施加，范围外的行视为不存在（写返回 `PERSISTENCE_NOTFOUND_001`）；过滤器失败时调用以它的错误结束；按名暂停要带原因、记日志并通知观察者；SqlSugar 的直查入口 `VisibleAsync<TEntity>(filters, ct)` 施加同一组条件。`conventions/error-codes.md` 的 `PERSISTENCE_NOTFOUND_001` 写明含不满足实体过滤器（ADR-0367）。
 - MINOR：RFC-0008 新增「二次验证」：操作契约的 `StepUpMaxAge`（秒）与权限码或策略一同在 Authorize 阶段判定；主体未认证为 `SECURITY_DENIED_001`，带 `act` 声明（模仿等代为操作的身份）一律为 `SECURITY_DENIED_008`，`auth_time` 没有、不合文法或距今超过有效期为 `SECURITY_DENIED_007`（`details.maxAge`）。RFC-0011 的契约增加 `StepUpMaxAge`；`protocol/http.md` 把 `SECURITY_DENIED_007` 映射为 401 并带 RFC 9470 的 `insufficient_user_authentication` 质询，OpenAPI 带 `x-xihan-step-up-max-age`；`protocol/grpc.md` 映射为 `Unauthenticated`；`KERNEL_VALIDATION_006` 同样覆盖声明了二次验证的操作。新增向量 `security/step-up.json`（`security` 档）（ADR-0365）。
 - MINOR：RFC-0005 的 SqlSugar 一行写明 PostgreSQL 连接的会话时区固定为 UTC：`Apply` 在连接串写 Npgsql 的 `Timezone=UTC`，连接串已写成 UTC 以外时区的装配即失败。以前会话时区随服务器缺省，不是 UTC 时 `DateTimeOffset` 存下的时刻差出这个时区的偏移（ADR-0364）。
 - MINOR：`plugin/invocation.md` §4 写明宿主只在配置阶段向消息代理订阅：应用可以在配置阶段为运行期才加载的插件预先订阅（主题，方式）；配置阶段之后才登记的插件，握手里宿主没订阅的收不到、记一条警告；插件状态带上握手声明的订阅（ADR-0363）。
