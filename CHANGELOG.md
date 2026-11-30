@@ -4,6 +4,7 @@
 
 ## 未发布
 
+- MINOR：RFC-0002「节点角色」第 5 条与 RFC-0021「能力」写明没有 `worker` 角色的节点不轮询工作流的到期书签：内存实现不起轮询循环，`Workflow.Database` 不起循环、不竞争轮询领导权，周期什么也不做，手动调用的 `PollOnceAsync`、`HousekeepAsync` 照常；RFC-0009「投递」第 8 条写明发件箱的投递循环是发布的后半段，在每个节点上照常运行、不看节点角色（ADR-0370）。
 - MINOR：RFC-0006「等待获取、自动续期与失锁通知」新增第 5 条：本地到期、自动续期、失锁通知与失锁之后续约即返回 `false` 只用于带选项获取的句柄；不带选项获取的句柄保持 `v1.0.0-rc.4` 的约定，续约返回 `false` 或抛出都不改变句柄，之后照常续约、访问存储，失锁通知永不触发（撤回同在「未发布」里的 2026-11-30 增补对它的改动）；「一致性」补上对应用例（ADR-0369）。
 - MINOR：`protocol/webhooks.md`「端点」写明没有 `http` 角色的节点不映射入站端点，与其他 HTTP 端点同一规则（ADR-0370）。
 - MINOR：RFC-0005 新增「实体过滤器」：应用按实体登记 `IEntityFilter<TEntity>`，每个作用域解析一次，仓储的查找、列表、计数与更新、删除取行时施加，范围外的行视为不存在（写返回 `PERSISTENCE_NOTFOUND_001`）；过滤器失败时调用以它的错误结束；按名暂停要带原因、记日志并通知观察者；SqlSugar 的直查入口 `VisibleAsync<TEntity>(filters, ct)` 施加同一组条件。`conventions/error-codes.md` 的 `PERSISTENCE_NOTFOUND_001` 写明含不满足实体过滤器（ADR-0367）。
