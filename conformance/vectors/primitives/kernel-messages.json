@@ -170,6 +170,15 @@
       ],
       "template": "Manifest '{id}' declares the same binding name more than once in 'bindings'.",
       "when": "bindings 的名字重复"
+    },
+    {
+      "code": "KERNEL_CAPABILITY_006",
+      "key": "primitives.manifest.node_roles_not_allowed",
+      "arguments": [
+        "id"
+      ],
+      "template": "Plugin manifest '{id}' must not declare 'nodeRoles'.",
+      "when": "插件清单写了 nodeRoles（ADR-0370）"
     }
   ]
 }

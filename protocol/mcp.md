@@ -55,6 +55,7 @@ stdio 传输（命令行宿主的 `mcp` 命令：客户端启动服务端进程�
 - `ping` → `{}`。
 - 通知（没有 `id` 的消息，如 `notifications/initialized`）与客户端发来的响应（有 `result` / `error` 而无 `method`）不答复：HTTP 202，无正文。
 - `POST <pattern>`（默认 `/mcp`）一条消息一个答复，`Content-Type: application/json; charset=utf-8`；不开 SSE 流，不建会话（不发 `Mcp-Session-Id`）；`GET` / `DELETE` 为 405。
+- 节点角色（2026-11-30 写明，ADR-0370）：本节点没有 `http` 角色（RFC-0002「节点角色」）时 `MapXiHanMcp()` 不映射端点，返回不含端点的路由组；没有装配 MCP 协议特性照样在映射时报出。没有配置节点角色时照常映射。
 - 入口校验（2026-11-12 修订，ADR-0199；以前都不校验，本机开着的 MCP 服务能被任意网页用 `text/plain` 的简单请求调用匿名 tool，借 DNS 重绑定还能读到结果）。按下面的顺序，任一不过即以表中的错误答复，不读或不再读请求体、不进入 JSON-RPC：
   1. `Origin`：请求带 `Origin` 头时，它必须是 `XiHan:Protocols:Mcp:AllowedOrigins` 列出的源之一，否则 403（MCP 规范要求服务端校验 `Origin`）。源按 `scheme://host[:port]` 比较（不分大小写，缺省端口省略）；`null` 与解析不了的 `Origin` 一律拒绝。不带 `Origin` 的请求（非浏览器客户端）不受影响。缺省列表为空：浏览器里的客户端（如 MCP Inspector）要把它的源配进去。
   2. `Content-Type` 必须是 `application/json`（不分大小写，忽略参数），否则 415：浏览器的简单请求（`text/plain`、表单）因此调用不了。

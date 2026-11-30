@@ -1,5 +1,5 @@
 {
-  "$comment": "清单的读取与写出（RFC-0002 解析规则 2 与「写出」，ADR-0233、ADR-0235、ADR-0236），期望值由 .NET 参考实现算出。valid 的每份必须读得出，written 是读出后再写出的全文（逐字相等，换行是 LF，末尾不换行）。invalid 的每份必须被拒绝，error 是期望的错误：code、messageKey 与 arguments 逐字相等。manifest 是清单的 JSON 值（按紧凑写法交给读取，成员顺序照写），text 是原文，用于 JSON 值表达不了的写法。reason 只给人看。「激活事件的主题带下划线」一条（ADR-0276）的 written 由 .NET 对连字符的写法算出后把模式换回下划线：ADR-0276 落地之前的 .NET 不接受这份清单",
+  "$comment": "清单的读取与写出（RFC-0002 解析规则 2 与「写出」，ADR-0233、ADR-0235、ADR-0236），期望值由 .NET 参考实现算出。valid 的每份必须读得出，written 是读出后再写出的全文（逐字相等，换行是 LF，末尾不换行）。invalid 的每份必须被拒绝，error 是期望的错误：code、messageKey 与 arguments 逐字相等。manifest 是清单的 JSON 值（按紧凑写法交给读取，成员顺序照写），text 是原文，用于 JSON 值表达不了的写法。reason 只给人看。「激活事件的主题带下划线」一条（ADR-0276）的 written 由 .NET 对连字符的写法算出后把模式换回下划线：ADR-0276 落地之前的 .NET 不接受这份清单。nodeRoles 的用例（ADR-0370）同样由 .NET 算出：写了就至少一项、每项合角色文法且不超过 64 个字符、不重复，空时不写出；插件清单写了它在跨字段一步拒绝",
   "valid": [
     {
       "name": "最小的能力清单",
@@ -168,6 +168,36 @@
         ]
       },
       "written": "{\n  \"$schema\": \"https://spec.xihanfun.com/manifest/v1.json\",\n  \"id\": \"xihan.orders.core\",\n  \"version\": \"1.0.0\",\n  \"primitives\": \"1\",\n  \"stability\": \"stable\",\n  \"kind\": \"capability\",\n  \"role\": \"provider\",\n  \"provides\": [],\n  \"requires\": [],\n  \"bindings\": [],\n  \"contributes\": {\n    \"pipeline\": [],\n    \"operations\": [],\n    \"permissions\": [],\n    \"health\": []\n  },\n  \"activation\": [\n    \"onOperation:orders.*\",\n    \"onEvent:order_events.*\"\n  ],\n  \"permissions\": []\n}"
+    },
+    {
+      "name": "声明节点角色的 Provider",
+      "manifest": {
+        "id": "xihan.orders.jobs",
+        "version": "1.0.0",
+        "primitives": "1",
+        "stability": "preview",
+        "kind": "provider",
+        "nodeRoles": [
+          "worker",
+          "reporting-2"
+        ],
+        "entry": "Orders.JobsFeature"
+      },
+      "written": "{\n  \"$schema\": \"https://spec.xihanfun.com/manifest/v1.json\",\n  \"id\": \"xihan.orders.jobs\",\n  \"version\": \"1.0.0\",\n  \"primitives\": \"1\",\n  \"stability\": \"preview\",\n  \"kind\": \"provider\",\n  \"role\": \"provider\",\n  \"provides\": [],\n  \"requires\": [],\n  \"bindings\": [],\n  \"contributes\": {\n    \"pipeline\": [],\n    \"operations\": [],\n    \"permissions\": [],\n    \"health\": []\n  },\n  \"activation\": [\n    \"onStartup\"\n  ],\n  \"nodeRoles\": [\n    \"worker\",\n    \"reporting-2\"\n  ],\n  \"permissions\": [],\n  \"entry\": \"Orders.JobsFeature\"\n}"
+    },
+    {
+      "name": "节点角色名正好 64 个字符",
+      "manifest": {
+        "id": "xihan.orders.core",
+        "version": "1.0.0",
+        "primitives": "1",
+        "stability": "stable",
+        "kind": "capability",
+        "nodeRoles": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      },
+      "written": "{\n  \"$schema\": \"https://spec.xihanfun.com/manifest/v1.json\",\n  \"id\": \"xihan.orders.core\",\n  \"version\": \"1.0.0\",\n  \"primitives\": \"1\",\n  \"stability\": \"stable\",\n  \"kind\": \"capability\",\n  \"role\": \"provider\",\n  \"provides\": [],\n  \"requires\": [],\n  \"bindings\": [],\n  \"contributes\": {\n    \"pipeline\": [],\n    \"operations\": [],\n    \"permissions\": [],\n    \"health\": []\n  },\n  \"activation\": [\n    \"onStartup\"\n  ],\n  \"nodeRoles\": [\n    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n  ],\n  \"permissions\": []\n}"
     }
   ],
   "invalid": [
@@ -1542,6 +1572,262 @@
         "messageKey": "kernel.manifest.invalid",
         "arguments": {
           "reason": "$.activation[0]"
+        }
+      }
+    },
+    {
+      "name": "nodeRoles 为空数组",
+      "reason": "写了就至少一项，不限角色就不写",
+      "manifest": {
+        "id": "xihan.orders.core",
+        "version": "1.0.0",
+        "primitives": "1",
+        "stability": "stable",
+        "kind": "capability",
+        "nodeRoles": []
+      },
+      "error": {
+        "code": "KERNEL_CAPABILITY_006",
+        "messageKey": "kernel.manifest.invalid",
+        "arguments": {
+          "reason": "$.nodeRoles"
+        }
+      }
+    },
+    {
+      "name": "节点角色有大写",
+      "reason": "角色名只有小写字母、数字与连字符",
+      "manifest": {
+        "id": "xihan.orders.core",
+        "version": "1.0.0",
+        "primitives": "1",
+        "stability": "stable",
+        "kind": "capability",
+        "nodeRoles": [
+          "Worker"
+        ]
+      },
+      "error": {
+        "code": "KERNEL_CAPABILITY_006",
+        "messageKey": "kernel.manifest.invalid",
+        "arguments": {
+          "reason": "$.nodeRoles[0]"
+        }
+      }
+    },
+    {
+      "name": "节点角色以数字开头",
+      "reason": "角色名以小写字母开头，报出不合的那一项",
+      "manifest": {
+        "id": "xihan.orders.core",
+        "version": "1.0.0",
+        "primitives": "1",
+        "stability": "stable",
+        "kind": "capability",
+        "nodeRoles": [
+          "http",
+          "2nd"
+        ]
+      },
+      "error": {
+        "code": "KERNEL_CAPABILITY_006",
+        "messageKey": "kernel.manifest.invalid",
+        "arguments": {
+          "reason": "$.nodeRoles[1]"
+        }
+      }
+    },
+    {
+      "name": "节点角色有下划线",
+      "reason": "下划线不在角色名的字符里",
+      "manifest": {
+        "id": "xihan.orders.core",
+        "version": "1.0.0",
+        "primitives": "1",
+        "stability": "stable",
+        "kind": "capability",
+        "nodeRoles": [
+          "back_office"
+        ]
+      },
+      "error": {
+        "code": "KERNEL_CAPABILITY_006",
+        "messageKey": "kernel.manifest.invalid",
+        "arguments": {
+          "reason": "$.nodeRoles[0]"
+        }
+      }
+    },
+    {
+      "name": "节点角色名 65 个字符",
+      "reason": "角色名不超过 64 个字符",
+      "manifest": {
+        "id": "xihan.orders.core",
+        "version": "1.0.0",
+        "primitives": "1",
+        "stability": "stable",
+        "kind": "capability",
+        "nodeRoles": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      },
+      "error": {
+        "code": "KERNEL_CAPABILITY_006",
+        "messageKey": "kernel.manifest.invalid",
+        "arguments": {
+          "reason": "$.nodeRoles[0]"
+        }
+      }
+    },
+    {
+      "name": "节点角色重复",
+      "reason": "报第二次出现的位置",
+      "manifest": {
+        "id": "xihan.orders.core",
+        "version": "1.0.0",
+        "primitives": "1",
+        "stability": "stable",
+        "kind": "capability",
+        "nodeRoles": [
+          "http",
+          "worker",
+          "http"
+        ]
+      },
+      "error": {
+        "code": "KERNEL_CAPABILITY_006",
+        "messageKey": "kernel.manifest.invalid",
+        "arguments": {
+          "reason": "$.nodeRoles[2]"
+        }
+      }
+    },
+    {
+      "name": "节点角色项写成 null",
+      "reason": "数组项不收 null",
+      "manifest": {
+        "id": "xihan.orders.core",
+        "version": "1.0.0",
+        "primitives": "1",
+        "stability": "stable",
+        "kind": "capability",
+        "nodeRoles": [
+          "http",
+          null
+        ]
+      },
+      "error": {
+        "code": "KERNEL_CAPABILITY_006",
+        "messageKey": "kernel.manifest.invalid",
+        "arguments": {
+          "reason": "$.nodeRoles[1]"
+        }
+      }
+    },
+    {
+      "name": "nodeRoles 写成字符串",
+      "reason": "是数组，不是逗号分隔的文本",
+      "manifest": {
+        "id": "xihan.orders.core",
+        "version": "1.0.0",
+        "primitives": "1",
+        "stability": "stable",
+        "kind": "capability",
+        "nodeRoles": "worker"
+      },
+      "error": {
+        "code": "KERNEL_CAPABILITY_006",
+        "messageKey": "kernel.manifest.invalid",
+        "arguments": {
+          "reason": "$.nodeRoles"
+        }
+      }
+    },
+    {
+      "name": "nodeRoles 写成 null",
+      "reason": "可选成员缺失表示没有，写成 null 不合法",
+      "manifest": {
+        "id": "xihan.orders.core",
+        "version": "1.0.0",
+        "primitives": "1",
+        "stability": "stable",
+        "kind": "capability",
+        "nodeRoles": null
+      },
+      "error": {
+        "code": "KERNEL_CAPABILITY_006",
+        "messageKey": "kernel.manifest.invalid",
+        "arguments": {
+          "reason": "$.nodeRoles"
+        }
+      }
+    },
+    {
+      "name": "插件声明了节点角色",
+      "reason": "插件在哪个节点上加载由插件宿主决定，跨字段一步拒绝",
+      "manifest": {
+        "id": "xihan.samples.echo",
+        "version": "0.1.0",
+        "primitives": "1",
+        "stability": "experimental",
+        "kind": "plugin",
+        "isolation": "out-of-process",
+        "nodeRoles": [
+          "worker"
+        ],
+        "entry": "echo-go"
+      },
+      "error": {
+        "code": "KERNEL_CAPABILITY_006",
+        "messageKey": "primitives.manifest.node_roles_not_allowed",
+        "arguments": {
+          "id": "xihan.samples.echo"
+        }
+      }
+    },
+    {
+      "name": "插件没有隔离又声明节点角色",
+      "reason": "跨字段约束按顺序，先报缺少隔离",
+      "manifest": {
+        "id": "xihan.samples.echo",
+        "version": "0.1.0",
+        "primitives": "1",
+        "stability": "experimental",
+        "kind": "plugin",
+        "nodeRoles": [
+          "worker"
+        ],
+        "entry": "echo-go"
+      },
+      "error": {
+        "code": "KERNEL_CAPABILITY_006",
+        "messageKey": "primitives.manifest.isolation_required",
+        "arguments": {
+          "id": "xihan.samples.echo"
+        }
+      }
+    },
+    {
+      "name": "非插件声明了权限与节点角色",
+      "reason": "非插件可以声明节点角色，先报的是权限",
+      "manifest": {
+        "id": "xihan.orders.core",
+        "version": "1.0.0",
+        "primitives": "1",
+        "stability": "stable",
+        "kind": "capability",
+        "nodeRoles": [
+          "worker"
+        ],
+        "permissions": [
+          "capability:kernel.pipeline"
+        ]
+      },
+      "error": {
+        "code": "KERNEL_CAPABILITY_006",
+        "messageKey": "primitives.manifest.isolation_not_allowed",
+        "arguments": {
+          "id": "xihan.orders.core"
         }
       }
     }

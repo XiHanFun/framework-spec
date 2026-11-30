@@ -31,6 +31,13 @@
       "default": ["onStartup"],
       "description": "激活事件（plugin/lifecycle.md §3）：onOperation: 的模式用操作 ID 的字符加 *，onEvent: 的模式用主题的字符（含下划线，RFC-0009）加 *"
     },
+    "nodeRoles": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "maxLength": 64, "pattern": "^[a-z][a-z0-9-]*$" },
+      "description": "特性需要的节点角色（RFC-0002「节点角色」）：缺省不限，在每个节点上启动；写了就只在本节点角色（XiHan:Hosting:Roles）与它相交的节点上启动。插件清单不得声明，由跨字段约束报 node_roles_not_allowed（RFC-0002 解析规则 2 第 4 步）"
+    },
     "permissions": {
       "type": "array",
       "items": { "type": "string", "pattern": "^(net\\.outbound|fs\\.read|fs\\.write|capability):.+$" },
