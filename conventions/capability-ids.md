@@ -51,7 +51,7 @@ Version        = %x31-39 *DIGIT  ; 不带前导零的正整数，不超过 21474
 | `ai.chat` / `ai.embedding` / `ai.tools` / `ai.knowledge` | AI 端口：聊天、嵌入、工具目录、知识库（RFC-0022） |
 | `actors.virtual` | 虚拟 Actor（保留，尚无实现） |
 | `hosting.aspnetcore` / `hosting.commandline` | 宿主（保留，尚无实现） |
-| `protocols.http` / `protocols.grpc` / `protocols.mcp` / `protocols.cloudevents` | 协议适配器 |
+| `protocols.http` / `protocols.grpc` / `protocols.mcp` / `protocols.cloudevents` / `protocols.webhooks` | 协议适配器（`protocols.webhooks` 是入站 Webhook，RFC-0025） |
 | `testing` | 测试基座（保留，尚无实现） |
 
 ## 保留、尚无实现的能力

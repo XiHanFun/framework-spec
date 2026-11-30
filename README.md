@@ -33,7 +33,7 @@ The documents in this repository are written in Chinese.
 | `conventions/` | Normative: requirement words, vocabulary, package IDs, capability IDs, operation IDs, error codes, Baggage keys, batch first |
 | `manifest/` | Normative: JSON Schema for `xihan.manifest.json` |
 | `plugin/` | Normative: plugin protocol `plugin.proto` with the handshake, lifecycle and invocation documents; Wasm carrier `wasm.md` |
-| `protocol/` | Normative: HTTP / gRPC / MCP / CloudEvents / command-line mappings |
+| `protocol/` | Normative: HTTP / gRPC / MCP / CloudEvents / inbound webhook / command-line mappings |
 | `packaging/` | Normative: application manifest `xihan.app.json` and the artifact mapping of `xihan pack` |
 | `provider/` | Normative: general rules for remote providers and the operation set of each capability (`caching.distributed`) |
 | `migration/` | Normative: general conventions of `xihan migrate` (command, markers, report format) and the rule set for each source version |

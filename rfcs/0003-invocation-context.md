@@ -1,6 +1,6 @@
 # RFC-0003 调用上下文与传播
 
-> 状态：已采纳（2026-10-29 修订：调用来源、端点身份；2026-11-01 修订：追踪标志与 Activity 父级、Baggage 在载体编解码处按已登记过滤；同日再修订：第 1 条写明下游写下的取消结果按超时归因；同日第三次修订：截止时间与调用方取消同时触发时报超时；2026-11-16 修订：根调用写出的 trace-flags 与采样位；同日再修订：`traceparent` 的文法、写出只带采样位、插件元数据与消息信封同一取法；同日第三次修订：取消与截止时间只经令牌通知，不强行中止处理器；2026-11-24 修订：截止时间文本的文法（规则 8），HTTP 载体的 `xihan-deadline` 与插件元数据共用；同日再修订：.NET 的两处载体改由原语 `DeadlineText` 读写；同日第三次修订：规则 8 的读法也是消息信封 `time` 的文法，.NET 的解析在原语 `TimestampText`） | 日期：2026-10-21 | 对应 ADR：0002、0043（调用来源）、0048（端点身份）、0065（追踪标志与 Activity 父级）、0088、0092（超时归因）、0233（写出的标志）、0235、0236、0276（截止时间的文本）、0278（.NET 的 `DeadlineText`）、0283（消息信封的 `time` 共用规则 8 的读法） | 参考实现：`InvocationContext`、`DeadlineMiddleware`、`InvocationOrigin`、`TraceParent`、`DeadlineText` | 一致性档：`core`、`host`
+> 状态：已采纳（2026-10-29 修订：调用来源、端点身份；2026-11-01 修订：追踪标志与 Activity 父级、Baggage 在载体编解码处按已登记过滤；同日再修订：第 1 条写明下游写下的取消结果按超时归因；同日第三次修订：截止时间与调用方取消同时触发时报超时；2026-11-16 修订：根调用写出的 trace-flags 与采样位；同日再修订：`traceparent` 的文法、写出只带采样位、插件元数据与消息信封同一取法；同日第三次修订：取消与截止时间只经令牌通知，不强行中止处理器；2026-11-24 修订：截止时间文本的文法（规则 8），HTTP 载体的 `xihan-deadline` 与插件元数据共用；同日再修订：.NET 的两处载体改由原语 `DeadlineText` 读写；同日第三次修订：规则 8 的读法也是消息信封 `time` 的文法，.NET 的解析在原语 `TimestampText`；2026-11-30 修订：调用来源新增协议 `webhooks`） | 日期：2026-10-21 | 对应 ADR：0002、0043（调用来源）、0048（端点身份）、0065（追踪标志与 Activity 父级）、0088、0092（超时归因）、0233（写出的标志）、0235、0236、0276（截止时间的文本）、0278（.NET 的 `DeadlineText`）、0283（消息信封的 `time` 共用规则 8 的读法）、0368（来源协议 `webhooks`） | 参考实现：`InvocationContext`、`DeadlineMiddleware`、`InvocationOrigin`、`TraceParent`、`DeadlineText` | 一致性档：`core`、`host`
 
 ## 摘要
 
@@ -37,6 +37,7 @@
 | `messaging` | 主题 | 没有 |
 | `job` | 作业名 | 没有 |
 | `workflow` | 活动类型 | 没有 |
+| `webhooks` | 入站 Webhook 的接收方类型（2026-11-30 增补，RFC-0025、ADR-0368） | 请求内的调用沿用收到报文的请求（连接对端地址与 `User-Agent`，没有来源页）；后台处理与重放没有 |
 
 7. 追踪（2026-11-01 增补，ADR-0065）：
    - 来源：载体带合法的 `traceparent` 时取它的 trace-id、parent-id 与 trace-flags，上游「不采样」（`-00`）原样保留；没有时并入宿主当前的 W3C Activity（ASP.NET Core 的请求 Span、外层调用的 Span），取它的 trace-id 与 span-id，它有采样决定（经具名 ActivitySource 创建，或有父级）时连同标志；都没有时内核生成 trace-id 与 parent-id，标志为空。只给 trace-id 不给标志的创建方按上游已采样处理。

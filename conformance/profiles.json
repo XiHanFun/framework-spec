@@ -76,6 +76,7 @@
         "rfcs/0016-packaging.md",
         "rfcs/0017-plugin-protocol.md",
         "rfcs/0020-migration.md",
+        "rfcs/0025-webhooks.md",
         "plugin/handshake.md",
         "plugin/lifecycle.md",
         "plugin/invocation.md",
@@ -85,6 +86,7 @@
         "protocol/grpc.md",
         "protocol/http.md",
         "protocol/mcp.md",
+        "protocol/webhooks.md",
         "packaging/app-manifest.md",
         "packaging/app.schema.json",
         "migration/README.md"

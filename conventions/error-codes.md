@@ -169,6 +169,14 @@ Sequence  = 三位数字，域内唯一，一经发布不复用
 | `PROTOCOLS_NOTFOUND_004` | CloudEvents：主题没有配置出站 Webhook |
 | `PROTOCOLS_UNAVAILABLE_001` | CloudEvents：Webhook 返回非 2xx |
 | `PROTOCOLS_UNAVAILABLE_002` | CloudEvents：Webhook 无法连接（`reason` 只写异常类型的全名，完整异常进日志，ADR-0115） |
+| `PROTOCOLS_NOTFOUND_005` | 入站 Webhook：类型没有登记接收方（参数 `kind`；HTTP 404；重放时是这一项的结果；RFC-0025、ADR-0368） |
+| `PROTOCOLS_DENIED_002` | 入站 Webhook：来源地址钩子不放行（参数 `kind`；HTTP 403；ADR-0368） |
+| `PROTOCOLS_VALIDATION_017` | 入站 Webhook：请求体超过接收方的上限（参数 `kind`、`max`；HTTP 400；ADR-0368） |
+| `PROTOCOLS_UNAVAILABLE_003` | 入站 Webhook：存储写不下收到的报文，不验签、不处理（参数 `kind`；HTTP 503）；重放时存储读不出报文，整次调用失败（消息键 `protocols.webhooks.store_unreadable`，不带参数；ADR-0368） |
+| `PROTOCOLS_DENIED_003` | 入站 Webhook：接收方判定验签不通过（参数 `kind`；供接收方使用，按接收方的格式应答；ADR-0368） |
+| `PROTOCOLS_UNAVAILABLE_004` | 入站 Webhook：`Defer` 方式的后台队列满（参数 `kind`、`capacity`；按接收方的格式应答；ADR-0368） |
+| `PROTOCOLS_VALIDATION_018` | 入站 Webhook：一次重放的标识数超过 `XiHan:Protocols:Webhooks:MaxReplayBatchSize`（参数 `count`、`max`；整次调用失败；ADR-0368） |
+| `PROTOCOLS_NOTFOUND_006` | 入站 Webhook：重放的标识在存储里找不到（参数 `id`；逐项结果；ADR-0368） |
 | `HOSTING_VALIDATION_001` | 命令行：用法不合法（选项值、载荷或数据文件有误） |
 | `HOSTING_NOTFOUND_001` | 命令行：操作未登记或未暴露给命令行 |
 | `HOSTING_NOTFOUND_002` | 命令行：命令不存在 |

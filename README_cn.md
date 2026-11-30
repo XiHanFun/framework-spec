@@ -31,7 +31,7 @@ XiHan Spec 是 XiHan Framework 的语言中立规范：原语语义与线上编�
 | `conventions/` | 规范性：规范用语、术语表、包 ID、能力 ID、操作 ID、错误码、Baggage 键、批量优先 |
 | `manifest/` | 规范性：`xihan.manifest.json` 的 JSON Schema |
 | `plugin/` | 规范性：插件协议 `plugin.proto` 与握手、生命周期、调用文本；Wasm 载体 `wasm.md` |
-| `protocol/` | 规范性：HTTP / gRPC / MCP / CloudEvents / 命令行 映射 |
+| `protocol/` | 规范性：HTTP / gRPC / MCP / CloudEvents / 入站 Webhook / 命令行 映射 |
 | `packaging/` | 规范性：应用清单 `xihan.app.json` 与 `xihan pack` 的产物映射 |
 | `provider/` | 规范性：远程 Provider 的通用规则与各能力的操作集（`caching.distributed`） |
 | `migration/` | 规范性：`xihan migrate` 的通用约定（命令、标记、报告格式）与各来源版本的规则集 |

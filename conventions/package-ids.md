@@ -13,10 +13,12 @@ KernelTool = "Analyzers" | "Generators"
 Mechanism  = "InMemory" | "FileSystem" | "Database" | "Embedded" | ...
 Technology = 官方拼写的技术名（EntityFrameworkCore、SqlSugar、RabbitMQ、Redis、S3、AliyunOss）
 Host       = "AspNetCore" | "CommandLine"
-Protocol   = "Http" | "Grpc" | "Mcp" | "CloudEvents"
+Protocol   = "Http" | "Grpc" | "Mcp" | "CloudEvents" | "Webhooks"
 Isolation  = "InProcess" | "OutOfProcess" | "Wasm"
 Profile    = "Minimal" | "Standard" | "Full"
 ```
+
+`Protocol` 是闭集，新增协议改本文法（`Webhooks` 2026-11-30 增补，RFC-0025、ADR-0368）。
 
 结构词：`Primitives`、`Kernel`、`Domain`、`Hosting`、`Protocols`、`Plugins`、`Profiles`、`Testing`、`Cli`。
 

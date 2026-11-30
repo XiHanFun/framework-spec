@@ -23,7 +23,7 @@
 | `AI` | `ai` | `XiHan:AI` | `AI` | 基于 `Microsoft.Extensions.AI` 的端口 |
 | `Actors` | `actors` | `XiHan:Actors` | `ACTORS` | 单点状态协调 |
 | `Hosting` | `hosting` | `XiHan:Hosting` | `HOSTING` | 宿主适配 |
-| `Protocols` | `protocols` | `XiHan:Protocols` | `PROTOCOLS` | 协议适配器 |
+| `Protocols` | `protocols` | `XiHan:Protocols` | `PROTOCOLS` | 协议适配器：HTTP、gRPC、MCP、CloudEvents、入站 Webhook（`package-ids.md` 的 `Protocol`；入站 Webhook 2026-11-30 增补，RFC-0025、ADR-0368） |
 | `Plugins` | `plugins` | `XiHan:Plugins` | `PLUGINS` | 插件隔离与宿主 |
 | `Profiles` | — | — | — | 元包 |
 | `Testing` | — | — | — | 测试基座 |
