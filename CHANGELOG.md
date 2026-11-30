@@ -4,6 +4,7 @@
 
 ## 未发布
 
+- MINOR：RFC-0005 的 SqlSugar 一行写明 PostgreSQL 连接的会话时区固定为 UTC：`Apply` 在连接串写 Npgsql 的 `Timezone=UTC`，连接串已写成 UTC 以外时区的装配即失败。以前会话时区随服务器缺省，不是 UTC 时 `DateTimeOffset` 存下的时刻差出这个时区的偏移（ADR-0364）。
 - MINOR：`plugin/invocation.md` §4 写明宿主只在配置阶段向消息代理订阅：应用可以在配置阶段为运行期才加载的插件预先订阅（主题，方式）；配置阶段之后才登记的插件，握手里宿主没订阅的收不到、记一条警告；插件状态带上握手声明的订阅（ADR-0363）。
 - MINOR：`plugin/invocation.md` §2 写明宿主写给插件的 `xihan.principal` 是这次调用的主体：主体已认证时取它的 ID，没有认证时原样传递调用携带的值。以前 .NET 只复制携带的 Baggage，经 HTTP、gRPC 与 MCP 认证的调用到了插件不带主体（ADR-0362）。
 - MINOR：RFC-0006 新增「限流」，标题改为《缓存、分布式锁、幂等与限流》。内容如下：
