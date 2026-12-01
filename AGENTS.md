@@ -10,9 +10,9 @@ XiHan Spec 是 XiHan Framework 的语言中立规范：RFC、规范性文档（�
 
 | 技术 | 要求 | 用途 |
 | --- | --- | --- |
-| Go | `conformance/go.mod` 与 `tools/speccheck/go.mod` 的 `go` 指令（CI 按 `go-version-file: conformance/go.mod` 安装） | 一致性模块、黑盒运行器与仓库自身门禁 |
+| Go | 仓库根的 `go.mod` 与 `tools/speccheck/go.mod` 的 `go` 指令（CI 按 `go-version-file: go.mod` 安装） | 一致性模块、黑盒运行器与仓库自身门禁 |
 | buf、protoc-gen-go、protoc-gen-go-grpc | `ci.yml`「安装 buf 与生成器」固定的版本 | 插件协议的 lint、格式、破坏性变更检查与 Go 代码生成 |
-| gRPC-Go、protobuf-go、go-winio | 以 `conformance/go.mod` 为准 | 运行器以宿主身份连接插件；Windows 命名管道 |
+| gRPC-Go、protobuf-go、go-winio | 以仓库根的 `go.mod` 为准 | 运行器以宿主身份连接插件；Windows 命名管道 |
 | JSON Schema 2020-12 | `manifest/manifest.schema.json`、`packaging/app.schema.json` 的 `$schema` | 清单与应用清单的 Schema |
 | santhosh-tekuri/jsonschema | 以 `tools/speccheck/go.mod` 为准，只在 `tools/speccheck` 引用 | 核对 Schema 能编译、与清单向量一致 |
 | GitHub Actions | `.github/workflows/ci.yml` | 门禁 |
@@ -94,7 +94,7 @@ XiHan Spec 是 XiHan Framework 的语言中立规范：RFC、规范性文档（�
 - 每个改动规范性内容的提交在 `CHANGELOG.md`「未发布」一节记一条，标明 PATCH、MINOR 或 MAJOR 与 ADR；三级的界定照 RFC-0024「版本」第 3 条，`v1.0.0` 之前的 MAJOR 注明「（`v1.0.0` 之前允许）」。
 - 新的规范文件与向量文件写进 `conformance/profiles.json`（至少一档），RFC 状态行的「一致性档」与档表一致；把向量移出档是 MAJOR。
 - 框架错误码在 `conventions/error-codes.md` 登记，撤销的进「已撤销」且序号不复用；错误码、能力 ID、Baggage 键、操作 ID 一经发布不改。
-- 消费方：XiHan.Framework 的 `framework/spec` 与各 SDK 的 `spec/` 是 submodule。先在本仓库提交并推送，再到各消费仓库升指针并提交；Go SDK 还要把 `go.mod` 里 conformance 模块升到同一提交的伪版本，规范提交还没推送时可从本地克隆解析。步骤见 `.agents/skills/spec-authoring/references/revision-rules.md`。不在消费仓库的 submodule 里直接改规范文件。
+- 消费方：XiHan.Framework 的 `framework/spec` 与各 SDK 的 `spec/` 是 submodule。先在本仓库提交并推送，再到各消费仓库升指针并提交；Go SDK 还要把 `go.mod` 里的规范模块 `github.com/xihanfun/framework-spec` 升到同一提交的伪版本，规范提交还没推送时可从本地克隆解析。步骤见 `.agents/skills/spec-authoring/references/revision-rules.md`。不在消费仓库的 submodule 里直接改规范文件。
 
 ## 代码规范
 
@@ -125,8 +125,8 @@ XiHan Spec 是 XiHan Framework 的语言中立规范：RFC、规范性文档（�
 
 ## 发布
 
-- 规范没有版本文件：版本就是 `main` 上的标签 `vX.Y.Z`，Go 一致性模块在同一提交另打 `conformance/vX.Y.Z`（RFC-0024）；`CHANGELOG.md` 的「未发布」一节在打标签时改成版本号。`v1.0.0` 之前打 `v1.0.0-rc.N`，`v1.0.0` 与 XiHan.Framework 的 5.0.0 正式版一起打。
-- 没有发布工作流，也不发到包注册表：Go 用户经模块代理按标签取 `github.com/xihanfun/framework-spec/conformance`，运行器用 `go install …/cmd/xihan-conformance@<版本>` 安装。
+- 规范没有版本文件：版本就是 `main` 上的标签 `vX.Y.Z`，Go 一致性模块是仓库根的模块，随同一个标签发布，不另打标签（RFC-0024，ADR-0372）；`CHANGELOG.md` 的「未发布」一节在打标签时改成版本号。`v1.0.0` 之前打 `v1.0.0-rc.N`，`v1.0.0` 与 XiHan.Framework 的 5.0.0 正式版一起打。
+- 没有发布工作流，也不发到包注册表：Go 用户经模块代理按标签取 `github.com/xihanfun/framework-spec`（一致性包是 `…/conformance`），运行器用 `go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@vX.Y.Z` 安装。安装要写明版本：`@latest` 会解析到已停用的子目录模块 `…/conformance` 的旧版本（Go 取提供这个包的最长模块路径），它的 `conformance/v*` 标签已删除，旧版本只能经模块代理取得。
 - 打标签与推送是外部状态变更，要用户自己的凭据，只在用户明确要求时执行；已推送的标签不移动。步骤见 `.agents/skills/version-release/SKILL.md`。
 - 实现发版时 submodule 必须正好在规范标签上，正式版只钉正式版标签；XiHan.Framework 的 `release.yml` 核对这一条。
 

@@ -5,8 +5,8 @@ import (
 	"strings"
 )
 
-// modulePath 是一致性模块的路径，在构建信息里按它找本模块的版本。
-const modulePath = "github.com/xihanfun/framework-spec/conformance"
+// modulePath 是一致性模块的路径（规范仓库根的模块，ADR-0372），在构建信息里按它找本模块的版本。
+const modulePath = "github.com/xihanfun/framework-spec"
 
 // develVersion 是取不到模块版本时的开发版标识：在本仓库里直接构建或测试，或模块被 replace 到本地目录。
 const develVersion = "devel"

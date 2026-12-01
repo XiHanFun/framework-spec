@@ -52,10 +52,12 @@ git submodule add https://github.com/XiHanFun/framework-spec.git spec
 安装黑盒运行器，然后核对任意语言写的进程外插件，或校验向量文件本身：
 
 ```bash
-go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@latest
+go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@<标签>
 xihan-conformance plugin --dir <插件目录>
 xihan-conformance vectors
 ```
+
+`<标签>` 换成规范的标签，如 `v1.0.1`。不要写 `@latest`：它会解析到已停用的子目录模块 `github.com/xihanfun/framework-spec/conformance` 的旧版本。
 
 ## 文档
 

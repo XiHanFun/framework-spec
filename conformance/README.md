@@ -1,6 +1,6 @@
 # 一致性：向量与运行器
 
-Go 模块 `github.com/xihanfun/framework-spec/conformance`。
+Go 包 `github.com/xihanfun/framework-spec/conformance`，属于仓库根的模块 `github.com/xihanfun/framework-spec`（ADR-0372）。
 
 ## 一致性档（`profiles.json`）
 
@@ -90,7 +90,7 @@ Go 模块 `github.com/xihanfun/framework-spec/conformance`。
 | `security/webauthn.json` | WebAuthn 注册与认证的样例响应、存储的凭据与期望结果（成功的凭据与签名计数，失败的错误码与 `reason`） | RFC-0008「WebAuthn」 |
 | `provider/caching-distributed.json` | `caching.distributed@1` 远程 Provider 的操作 ID（含批量）、请求 / 响应样例、非法键与选项 | `provider/caching-distributed.md` |
 
-各语言 SDK 的单元测试直接读取这些文件。Go 里 `go get github.com/xihanfun/framework-spec/conformance` 后经内嵌文件系统 `conformance.Vectors` 或类型化入口（`conformance.HandshakeLines()` 等）读取，不需要 submodule。`conformance.TypedVectors()` 给出向量文件表：每个向量文件一项，带它的类型化读取；`xihan-conformance vectors` 照这张表逐个解析，本模块的测试核对表与内嵌的文件一一对应。
+各语言 SDK 的单元测试直接读取这些文件。Go 里 `go get github.com/xihanfun/framework-spec@<标签>` 后经内嵌文件系统 `conformance.Vectors` 或类型化入口（`conformance.HandshakeLines()` 等）读取，不需要 submodule。`conformance.TypedVectors()` 给出向量文件表：每个向量文件一项，带它的类型化读取；`xihan-conformance vectors` 照这张表逐个解析，本模块的测试核对表与内嵌的文件一一对应。
 
 含孤立代理项的标识写不进 JSON 字符串：转义出的孤立代理项，System.Text.Json 读到即抛出，Go 的 `encoding/json` 换成 U+FFFD，Python 原样保留。`blob-keys.json`、`download-file-names.json` 与 `cache-keys.json` 里这样的用例不写原文，以 `utf16` 列出 UTF-16 码元（四位十六进制），也不标 `utf8Bytes`（ADR-0316）；`resource-names.json` 同样写法，`baggage-keys.json` 的这类值放在 `values` 的 `acceptableUtf16` 与 `unacceptableUtf16` 里（ADR-0321）。各实现按码元组出本语言的字符串：UTF-16 的语言直接组成；以字节表示字符串的语言按 WTF-8 编成字节，成对的代理项合成一个字符编成 4 个字节，孤立的代理项各编成 3 个字节 `ED A0 80`–`ED BF BF`；Python 把成对的代理项合成一个码位。Go 用类型化用例的 `Input()`，它经 `conformance.CodeUnits.Text` 组出这样的字节。`blob-keys.json` 的合法键里另有一条以码元写出的成对代理项，与转义写出的那一条是同一个键，用来核对组字符串的写法。`blob-metadata.json` 的值同理（ADR-0322）：含孤立代理项的值不写在 `metadata` 里，改在用例的 `utf16` 里按名列出码元，整组是两处的各项合在一起，Go 用 `BlobMetadataCase.Values()` 取；合法的一侧同样有一条以码元写出的成对代理项。
 
@@ -140,7 +140,7 @@ Go 模块 `github.com/xihanfun/framework-spec/conformance`。
 每个用例单独启动一次插件进程；运行器调用插件时每次都带会话令牌，`details` 按 JSON 值比较。运行器给插件的 `XIHAN_PLUGIN_HOST_ADDRESS` 与 .NET 宿主一样是两项的列表、回环 TCP 在最后（Windows 上是 `npipe \\.\pipe\xihan-conformance-<随机>;tcp 127.0.0.1:<端口>`，其他系统是 `unix <临时目录>/xihan-conformance-<随机>/host.sock;tcp 127.0.0.1:<端口>`），每个用例都考到插件解析列表；两项都没人监听：运行器不提供宿主回调服务，回调的令牌、权限、本地核对与状态映射由宿主与 SDK 实现的测试覆盖（回放 `callback-status.json`），读入对方写来的错误同样由实现回放 `error-reading.json`。
 
 ```bash
-go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@latest
+go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@<标签>
 xihan-conformance plugin --dir ./bin/echo --exclude echoes.crash --sample 'echoes.create={"text":"hi"}' --envelopes events.list
 xihan-conformance plugin --dir ./bin/echo --json
 xihan-conformance vectors

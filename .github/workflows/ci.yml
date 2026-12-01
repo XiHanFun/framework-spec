@@ -30,9 +30,9 @@ jobs:
       - name: 安装 Go
         uses: actions/setup-go@v6
         with:
-          go-version-file: conformance/go.mod
+          go-version-file: go.mod
           cache-dependency-path: |
-            conformance/go.sum
+            go.sum
             tools/speccheck/go.sum
 
       - name: 安装 buf 与生成器

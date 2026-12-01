@@ -14,7 +14,7 @@
 
 ## 版本
 
-1. **版本号**是 `MAJOR.MINOR.PATCH`，标签打在 `main` 上，规范本身打 `vX.Y.Z`。Go 的一致性模块在子目录 `conformance/` 里，Go 要求子目录模块的标签带目录前缀，所以同一提交另打 `conformance/vX.Y.Z`。
+1. **版本号**是 `MAJOR.MINOR.PATCH`，每个版本在 `main` 上只打一个标签 `vX.Y.Z`。Go 的一致性模块是仓库根的模块 `github.com/xihanfun/framework-spec`（包在 `conformance/` 下），随同一个标签发布（`v1.0.1` 起；之前它是子目录模块 `github.com/xihanfun/framework-spec/conformance`，另打 `conformance/vX.Y.Z`，ADR-0372）。
 2. **大版本与线上的数字一致**：MAJOR 等于 `FrameworkInfo.SpecVersion`，也等于清单 `primitives` 所依赖的原语层大版本和 Schema `$id` 里的 `v1`。只有 `v2` 会改这些数字，那时与 `v1` 并存（RFC-0001「冻结」）。
 3. **三级的界定**：
    - **PATCH**：不改任何规范性内容。包括措辞、示例、理由、非规范性文档，以及工具（运行器、`tools/speccheck`）的缺陷修复，前提是不改任何期望值。
@@ -29,7 +29,7 @@
 ## 实现钉规范
 
 1. 日常分支可以指向规范已推送的任意提交（`dev` 或 `main`），即先改规范、再改实现。
-2. 实现发预发布或正式版时，规范 submodule 必须正好在某个规范标签上；Go 的 `go.mod` 必须依赖 conformance 模块的标签版本，不能是伪版本。正式版只能钉规范的正式版标签（不带预发布后缀），预发布可以钉 rc 标签。各实现的发布工作流核对这一条。
+2. 实现发预发布或正式版时，规范 submodule 必须正好在某个规范标签上；Go 的 `go.mod` 必须以同一个标签的版本依赖规范模块 `github.com/xihanfun/framework-spec`，不能是伪版本。正式版只能钉规范的正式版标签（不带预发布后缀），预发布可以钉 rc 标签。各实现的发布工作流核对这一条。
 3. 实现在 README 的「状态」一节写明三件事：钉的规范版本、认领的档、缺口。缺口指认领的档里没有回放的向量，逐条写理由。
 
 ## 一致性档

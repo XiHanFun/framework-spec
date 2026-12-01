@@ -47,7 +47,7 @@
 
 1. XiHan.Framework：`git -C framework/spec fetch origin`，`git -C framework/spec checkout --detach <提交>`，在 XiHan.Framework 提交指针（子模块检出是游离 HEAD，不用它的本地分支）。它的架构测试 `SpecVectorCoverageTests` 读档表，新向量要回放或列为缺口。
 2. 各 SDK：同样升 `spec/` 指针，跑各自的向量覆盖测试。
-3. Go SDK 另把 conformance 模块升到同一提交：`go get github.com/xihanfun/framework-spec/conformance@<提交>`，`go.mod` 里是伪版本 `v0.0.0-<时间>-<12 位哈希>`。Go SDK 的测试按 `go.mod` 里的版本 `go install` 运行器，运行器的新用例要靠这一步才跑得到。
+3. Go SDK 另把规范模块升到同一提交：`go get github.com/xihanfun/framework-spec@<提交>`，`go.mod` 里是伪版本 `vX.Y.(Z+1)-0.<时间>-<12 位哈希>`。Go SDK 的测试按 `go.mod` 里的版本 `go install` 运行器，运行器的新用例要靠这一步才跑得到。
 4. 规范提交还没推送时，只在当前命令的环境里让 Go 从本地克隆解析，不写进 git 配置：
 
    ```bash
@@ -56,7 +56,7 @@
    GIT_CONFIG_KEY_0="url.file:///<本地克隆的绝对路径>.insteadOf" \
    GIT_CONFIG_VALUE_0="https://github.com/xihanfun/framework-spec" \
    GIT_CONFIG_KEY_1="protocol.file.allow" GIT_CONFIG_VALUE_1="always" \
-   go get github.com/xihanfun/framework-spec/conformance@<提交>
+   go get github.com/xihanfun/framework-spec@<提交>
    ```
 
    这样算出的 `go.sum` 哈希与模块代理一致，前提是这个规范提交推送时不被改写。

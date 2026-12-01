@@ -54,10 +54,12 @@ git submodule add https://github.com/XiHanFun/framework-spec.git spec
 Install the black-box runner, then check an out-of-process plugin written in any language, or validate the vector files themselves:
 
 ```bash
-go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@latest
+go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@<tag>
 xihan-conformance plugin --dir <plugin-dir>
 xihan-conformance vectors
 ```
+
+Replace `<tag>` with a spec tag such as `v1.0.1`. Do not use `@latest`: it resolves to an old version of the retired submodule `github.com/xihanfun/framework-spec/conformance`.
 
 ## Documentation
 

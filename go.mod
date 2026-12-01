@@ -1,4 +1,4 @@
-module github.com/xihanfun/framework-spec/conformance
+module github.com/xihanfun/framework-spec
 
 go 1.26
 

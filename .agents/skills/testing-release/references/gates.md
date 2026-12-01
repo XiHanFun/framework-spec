@@ -6,7 +6,7 @@
 
 | 步骤 | 命令 | 失败时 |
 | --- | --- | --- |
-| 安装 Go | `actions/setup-go`，`go-version-file: conformance/go.mod` | 升 Go 版本改 `go.mod` 的 `go` 指令 |
+| 安装 Go | `actions/setup-go`，`go-version-file: go.mod` | 升 Go 版本改 `go.mod` 的 `go` 指令 |
 | 安装 buf 与生成器 | `go install` 固定版本的 buf、protoc-gen-go、protoc-gen-go-grpc | 升版本改 `ci.yml`，本机同步安装 |
 | 协议 lint | `buf lint` | 改 `plugin/plugin.proto`；确需例外时写进 `buf.yaml` 并注明理由 |
 | 协议格式 | `buf format --diff --exit-code` | `buf format -w` |
