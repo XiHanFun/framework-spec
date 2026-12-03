@@ -1,6 +1,6 @@
 # RFC-0014 远程配置与密钥
 
-> 状态：已采纳（2026-10-26 修订：Nacos Provider；2026-11-01 修订：加载与重读的失败语义；2026-11-01 修订：宿主的配置源顺序；2026-11-01 修订：Nacos 凭据随绑定属性覆盖；2026-11-01 修订：选项打印遮蔽凭据；2026-11-01 修订：访问密钥 ID 也遮蔽；2026-11-01 修订：登录用户名也遮蔽；2026-11-02 修订：用户名的遮蔽范围定为不扩到系统账户与驱动消息；2026-11-24 修订：密钥库批量读取返回同序的结果列表；同日再修订：一致性向量；同日第三次修订：代理的用户名与口令同样遮蔽；同日第四次修订：Nacos 的两种文档格式逐条写明，展平后重复的键不合法；2026-11-27 修订：命名空间与 Nacos 的 `Group`、`Tenant` 不含孤立的代理项） | 日期：2026-10-23 | 对应 ADR：ADR-0019（Nacos）、ADR-0068（失败语义）、ADR-0075（配置源顺序）、ADR-0082（凭据属性）、ADR-0086（选项打印遮蔽凭据）、ADR-0089（访问密钥 ID 也遮蔽）、ADR-0090（登录用户名也遮蔽）、ADR-0093（用户名遮蔽范围已定）、ADR-0257（密钥库批量读取的返回形态）、ADR-0277（一致性向量）、ADR-0281（代理的登录凭据）、ADR-0286（Nacos 的文档格式）、ADR-0321（命名空间与 Nacos 选项里的孤立代理项） | 参考实现：`XiHan.Framework.Configuration.Abstractions`、`XiHan.Framework.Configuration.Nacos` | 一致性：`XiHan.Framework.Configuration.Conformance`，向量 `conformance/vectors/configuration/` | 一致性档：`configuration`
+> 状态：已采纳（2026-10-26 修订：Nacos Provider；2026-11-01 修订：加载与重读的失败语义；2026-11-01 修订：宿主的配置源顺序；2026-11-01 修订：Nacos 凭据随绑定属性覆盖；2026-11-01 修订：选项打印遮蔽凭据；2026-11-01 修订：访问密钥 ID 也遮蔽；2026-11-01 修订：登录用户名也遮蔽；2026-11-02 修订：用户名的遮蔽范围定为不扩到系统账户与驱动消息；2026-11-24 修订：密钥库批量读取返回同序的结果列表；同日再修订：一致性向量；同日第三次修订：代理的用户名与口令同样遮蔽；同日第四次修订：Nacos 的两种文档格式逐条写明，展平后重复的键不合法；2026-11-27 修订：命名空间与 Nacos 的 `Group`、`Tenant` 不含孤立的代理项；2026-12-03 修订：Nacos Provider 支持 3.x 的 v3 客户端接口，按地址探测接口版本） | 日期：2026-10-23 | 对应 ADR：ADR-0019（Nacos）、ADR-0068（失败语义）、ADR-0075（配置源顺序）、ADR-0082（凭据属性）、ADR-0086（选项打印遮蔽凭据）、ADR-0089（访问密钥 ID 也遮蔽）、ADR-0090（登录用户名也遮蔽）、ADR-0093（用户名遮蔽范围已定）、ADR-0257（密钥库批量读取的返回形态）、ADR-0277（一致性向量）、ADR-0281（代理的登录凭据）、ADR-0286（Nacos 的文档格式）、ADR-0321（命名空间与 Nacos 选项里的孤立代理项）、ADR-0374（Nacos 3.x 的 v3 接口） | 参考实现：`XiHan.Framework.Configuration.Abstractions`、`XiHan.Framework.Configuration.Nacos` | 一致性：`XiHan.Framework.Configuration.Conformance`，向量 `conformance/vectors/configuration/` | 一致性档：`configuration`
 
 ## 摘要
 
@@ -45,10 +45,14 @@
 
 ## Nacos Provider
 
-`Configuration.Nacos` 实现 `IRemoteConfigurationClient`，直接用 Nacos 的 HTTP 配置接口（v1，Nacos 2.x 兼容），不依赖 SDK：
+`Configuration.Nacos` 实现 `IRemoteConfigurationClient`，直接用 Nacos 的 HTTP 接口，不依赖 SDK：Nacos 1.x、2.x 的 v1 配置接口，与 3.x 的 v3 客户端接口（3.x 2026-12-03 增补，ADR-0374；以前只用 v1，而 3.2 起的主发行包去掉了 v1，连 3.x 服务器取配置得到 404）：
 
-- 命名空间参数即 Nacos 的 `dataId`；`Group`（默认 `DEFAULT_GROUP`）与 `Tenant`（Nacos 命名空间 ID，默认公共）来自选项。三者都进取配置的查询串与监听请求的正文，按 UTF-8 编码：`Group` 不能只有空白，`Group` 与 `Tenant` 都不能有孤立的代理项，不合即启动失败，选项的初始化器与从配置读取都抛出 `ArgumentException`（孤立的代理项 2026-11-27 修订，ADR-0321）；`dataId` 见「远程配置」。
-- 版本是内容的 MD5（小写十六进制），与 Nacos 监听接口的约定一致：监听时服务端拿报来的值与它存的内容 MD5（按 UTF-8 编码计算）逐字比较。取配置响应的 `Content-MD5` 头（HTTP 上它是内容头）原文；没有这个头时按同样的算法自己算，不得换成别的摘要，否则监听永远报告变化、退化成普通轮询。`knownVersion` 非空时先以该 MD5 长轮询监听（`LongPollTimeout`，默认 30 秒），服务端报告变化才取整份文档，窗口到期或取消返回无值。
+- 接口版本 `ApiVersion`：`Auto`（默认）、`V1`、`V3`，从配置读取时按成员名、不分大小写，不收数字写法（ADR-0374）。写死时一律用它；`Auto` 逐个地址探测：第一次向某个地址发请求（含登录）之前，不带凭据 `GET` 该地址上下文路径下的 `/v3/admin/core/state/liveness`（3.x 的公开接口），答 404 为 v1；答 2xx 且应答是 JSON 对象、带数字的 `code` 为 v3；其余状态与应答说明不了版本，这一次按该地址连不上处理（换下一个地址），结果不记住、下次再探测。探测出的版本在客户端的生命期内按地址记住，一个客户端的各个地址可以是不同的版本（升级中的集群）。
+  - v1：取配置 `GET /v1/cs/configs`（查询参数 `dataId`、`group`、`tenant`），不存在答 404；长轮询监听 `POST /v1/cs/configs/listener`；登录 `POST /v1/auth/login`。
+  - v3：取配置 `GET /v3/client/cs/config`（查询参数 `dataId`、`groupName`，`Tenant` 非空时加 `namespaceId`）；登录 `POST /v3/auth/user/login`（表单与应答同 v1：`username`、`password` 换 `accessToken`、以秒计的 `tokenTtl`）。应答是 `{code, message, data}`：`code` 为 20004 是不存在，不论 HTTP 状态是 200（3.3 的写法）还是 404；`code` 为 0 时 `data.content`（字符串）是内容、`data.md5` 是服务端存的内容 MD5；其余非 2xx 是不可达；2xx 而 `code` 是别的值、`data.content` 不是字符串或应答不是 JSON，同样是不可达，原因只带状态码或 `code`。3.x 没有 HTTP 的监听接口（只经 gRPC 长连接推送变化），见下文「版本」。
+  - 多个地址按序尝试：连接失败、超时与探测不出版本换下一个地址，全部如此是不可达；服务端作答了（非 2xx、不认得的应答）不换地址。登录同样按序，任何失败都换下一个地址。
+- 命名空间参数即 Nacos 的 `dataId`；`Group`（默认 `DEFAULT_GROUP`）与 `Tenant`（Nacos 命名空间 ID，默认公共）来自选项。三者都进取配置的查询串与 v1 监听请求的正文，按 UTF-8 编码：`Group` 不能只有空白，`Group` 与 `Tenant` 都不能有孤立的代理项，不合即启动失败，选项的初始化器与从配置读取都抛出 `ArgumentException`（孤立的代理项 2026-11-27 修订，ADR-0321）；`dataId` 见「远程配置」。
+- 版本是内容的 MD5（小写十六进制），与 Nacos 监听接口的约定一致：监听时服务端拿报来的值与它存的内容 MD5（按 UTF-8 编码计算）逐字比较。v1 取配置响应的 `Content-MD5` 头（HTTP 上它是内容头）原文，v3 取应答的 `data.md5`；没有或为空时按同样的算法自己算，不得换成别的摘要，否则监听永远报告变化、退化成普通轮询。`knownVersion` 非空时，v1 先以该 MD5 长轮询监听（`LongPollTimeout`，默认 30 秒），服务端报告变化才取整份文档，窗口到期或取消返回无值；v3 取一次配置、版本与 `knownVersion` 相同返回无值，不阻塞，变化多快被看到由适配器的 `PollInterval` 决定，`LongPollTimeout` 不用（ADR-0374）。
 - 文档格式 `Format`：`Json`（默认）或 `Properties`，把整份内容展平成配置的键值（2026-11-24 写明，ADR-0286；以前只有「对象按 `A:B` 展平、数组按下标、`null` 保留为空值」与「`a.b=c` → `a:b`，`#` / `!` 行是注释」两句，其余的取法只在 .NET 的代码里）。
   - 两种格式共同的：键不区分大小写（配置系统的规则；.NET 按 `OrdinalIgnoreCase` 比较），展平后同一个键出现两次——含只差大小写的——文档不合法（`CONFIGURATION_VALIDATION_001`），不取其中任何一个（2026-11-24 修订，ADR-0286；以前 .NET 悄悄取最后一个，与 .NET 自带的 JSON 配置提供程序、`ConfigurationDocument` 对重复键的处理都不一致）。展平出的键为空同样不合法：文档的键不能为空（上文「远程配置」）。不合法的原因进错误的详情：键重复时只带键名，键为空时只带行号（Properties）或不带位置（Json），都不带配置的值。
   - `Json`，读法与 .NET 的 `Microsoft.Extensions.Configuration.Json`（读 `appsettings.json` 的那一个）相同：
@@ -61,8 +65,8 @@
     2. 行里第一个 `=` 或 `:` 是分隔符：之前是键，之后是值，各自再去掉两侧的空白；之后的 `=` 与 `:` 都留在值里。没有分隔符的行整行是键、值是空串。键为空的行不合法。
     3. 键里的每个 `.` 换成 `:`，键里面的空白保留。不认反斜杠转义、`\uXXXX` 与续行，值里的 `#` 与 `!` 也不是注释。
 - 配置构建期的入口 `AddXiHanNacos(options, remote)` 经工厂重载自建客户端（自带 `HttpClient`），随配置根释放；运行期由特性登记进容器的客户端归容器。
-- 配置了 `UserName` / `Password` 时先登录取 `accessToken`，到期前自动续；`ServerAddresses` 可以是多个地址，按序尝试。凭据与令牌的传输（2026-11-13 修订，ADR-0220）：令牌经请求头 `Authorization: Bearer <令牌>` 发送，不进查询串（查询串会进 Nacos、网关与代理的访问日志；Nacos 1.x 与 2.x 都认这个头）；配置了凭据时，非本机（不是回环地址）的 `http` 地址要显式 `AllowInsecureHttp = true`，否则建客户端时抛出 `ArgumentException`：登录把口令以表单明文发出，令牌随每个请求发出；请求失败时原因只带状态码与动作，不带响应正文。可选绑定 `nacos`（`configuration:remote`）的主值覆盖 `ServerAddresses`，属性 `username` / `password` 覆盖 `UserName` / `Password`（各自逐项，空白不算给出），其余键照读配置节（RFC-0016「资源绑定与配置节」）。
-- 地址的路径是 Nacos 的上下文路径（`server.servlet.contextPath`，经网关转发时连同网关的前缀），接口路径（`/v1/cs/configs`、`/v1/cs/configs/listener`、`/v1/auth/login`）接在它后面；地址没有路径（或只有 `/`）时用 Nacos 的缺省上下文路径 `/nacos`。`http://host:8848` 与 `http://host:8848/nacos` 等价。
+- 配置了 `UserName` / `Password` 时先登录取 `accessToken`（登录接口随该地址的接口版本，见上文），到期前自动续；`ServerAddresses` 可以是多个地址，按序尝试。凭据与令牌的传输（2026-11-13 修订，ADR-0220）：令牌经请求头 `Authorization: Bearer <令牌>` 发送，不进查询串（查询串会进 Nacos、网关与代理的访问日志；Nacos 1.x、2.x 与 3.x 的缺省鉴权插件都认这个头）；探测接口版本的请求不带令牌；配置了凭据时，非本机（不是回环地址）的 `http` 地址要显式 `AllowInsecureHttp = true`，否则建客户端时抛出 `ArgumentException`：登录把口令以表单明文发出，令牌随每个请求发出；请求失败时原因只带状态码与动作，不带响应正文。可选绑定 `nacos`（`configuration:remote`）的主值覆盖 `ServerAddresses`，属性 `username` / `password` 覆盖 `UserName` / `Password`（各自逐项，空白不算给出），其余键照读配置节（RFC-0016「资源绑定与配置节」）。
+- 地址的路径是 Nacos 的上下文路径（`server.servlet.contextPath`，经网关转发时连同网关的前缀），接口路径（上文 v1、v3 的各个接口与探测用的 `/v3/admin/core/state/liveness`）接在它后面；地址没有路径（或只有 `/`）时用 Nacos 的缺省上下文路径 `/nacos`。`http://host:8848` 与 `http://host:8848/nacos` 等价。
 
 ## 选项里的凭据
 

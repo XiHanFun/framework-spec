@@ -59,7 +59,7 @@
 | `leader.lease` | — | ServiceAccount、Role（leases）、RoleBinding，`XiHan__Scheduling__Kubernetes__Lease`，`XIHAN_POD_NAME`、`POD_NAMESPACE`（Pod 字段） | — | — |
 | `environment` | — | `env` | `environment` | `WithEnvironment` |
 
-绑定类型在 Compose 与 Aspire 里的对应（依赖服务的健康检查：PostgreSQL `pg_isready`、Redis `redis-cli ping`、RabbitMQ `rabbitmq-diagnostics -q ping`、RustFS `curl -fs http://localhost:9000/health`、Kafka `kafka-broker-api-versions.sh --bootstrap-server localhost:9092`、Nacos `curl -fs http://localhost:8848/nacos/v1/console/health/readiness`；Kafka 与 Nacos 另设 `start_period` 30 秒与 60 秒）：
+绑定类型在 Compose 与 Aspire 里的对应（依赖服务的健康检查：PostgreSQL `pg_isready`、Redis `redis-cli ping`、RabbitMQ `rabbitmq-diagnostics -q ping`、RustFS `curl -fs http://localhost:9000/health`、Kafka `kafka-broker-api-versions.sh --bootstrap-server localhost:9092`、Nacos `curl -fs http://localhost:8848/nacos/v3/admin/core/state/readiness`；Kafka 与 Nacos 另设 `start_period` 30 秒与 60 秒）：
 
 | 类型 | Compose 镜像 | `value` | Aspire |
 | --- | --- | --- | --- |
@@ -68,9 +68,9 @@
 | `queue` | `rabbitmq:4-alpine` | `amqp://guest:guest@<name>:5672` | `AddRabbitMQ(<name>)` |
 | `blob` | `rustfs/rustfs:1.0.7`（S3 兼容，数据卷 `<name>-data:/data`） | `http://<name>:9000` | `AddContainer(<name>, "rustfs/rustfs", "1.0.7")`，注入 `GetEndpoint("api")` |
 | `stream` | `apache/kafka:4.4.0`（单节点 KRaft，`KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://<name>:9092`） | `<name>:9092` | `AddKafka(<name>)` |
-| `configuration:remote` | `nacos/nacos-server:v2.5.5`（`MODE=standalone`，数据卷 `<name>-data:/home/nacos/data`） | `http://<name>:8848` | `AddContainer(<name>, "nacos/nacos-server", "v2.5.5")`，注入 `GetEndpoint("http")` |
+| `configuration:remote` | `nacos/nacos-server:v3.3.1`（`MODE=standalone`，鉴权全关：`NACOS_AUTH_ENABLE`、`NACOS_AUTH_ADMIN_ENABLE`、`NACOS_AUTH_CONSOLE_ENABLE` 都为 `false`；镜像启动必需的 `NACOS_AUTH_TOKEN=eGloYW4tbG9jYWwtbmFjb3MtYXV0aC10b2tlbi0wMTIzNDU2Nzg5`、`NACOS_AUTH_IDENTITY_KEY=xihan`、`NACOS_AUTH_IDENTITY_VALUE=xihan`；数据卷 `<name>-data:/home/nacos/data`） | `http://<name>:8848` | `AddContainer(<name>, "nacos/nacos-server", "v3.3.1")`，同样的环境变量，注入 `GetEndpoint("http")` |
 
-依赖服务的镜像在 2026-12-03 升级（ADR-0373；以前是 `postgres:17-alpine` 且数据卷挂在 `/var/lib/postgresql/data`、`redis:7-alpine`、`rustfs/rustfs:1.0.4`、`apache/kafka:4.1.0`、`nacos/nacos-server:v2.5.1`）。PostgreSQL 18 起的官方镜像拒绝在 `/var/lib/postgresql/data` 下找到旧数据时启动，已有的数据卷要先导出、换镜像后再导入。Nacos 停在 2.x：3.x 去掉了 v1 的配置接口，且不设鉴权令牌不能启动。
+依赖服务的镜像在 2026-12-03 升级（ADR-0373；以前是 `postgres:17-alpine` 且数据卷挂在 `/var/lib/postgresql/data`、`redis:7-alpine`、`rustfs/rustfs:1.0.4`、`apache/kafka:4.1.0`、`nacos/nacos-server:v2.5.1`）。PostgreSQL 18 起的官方镜像拒绝在 `/var/lib/postgresql/data` 下找到旧数据时启动，已有的数据卷要先导出、换镜像后再导入。Nacos 同日再升到 3.x（ADR-0374；ADR-0373 时停在 `v2.5.5`，健康检查是 `/nacos/v1/console/health/readiness`、只设 `MODE`）：`Configuration.Nacos` 已能用 3.x 的 v3 客户端接口（RFC-0014「Nacos Provider」）；3.3 缺省开启鉴权、镜像不设 `NACOS_AUTH_TOKEN` 与 `NACOS_AUTH_IDENTITY_KEY` / `VALUE` 就退出，所以三个鉴权开关显式关掉，令牌与身份键值取本地联调的固定值（令牌只是服务端签名用的密钥，鉴权关掉后不签发也不校验，不注入应用）。
 
 Compose 与 Aspire 注入的凭据属性（RFC-0016「资源绑定与配置节」，属性覆盖 Provider 配置节里的同类键）：`blob` 的 RustFS 以 `RUSTFS_ACCESS_KEY=xihan`、`RUSTFS_SECRET_KEY=xihanxihan` 启动，应用得到 `XiHan__Bindings__<name>__accessKey=xihan` 与 `XiHan__Bindings__<name>__secretKey=xihanxihan`；其余类型的凭据已在主值里（PostgreSQL 连接串、AMQP URI 的 `guest:guest`，Aspire 的集成资源连接串自带凭据）或依赖服务未开认证（Redis、Kafka、Nacos），不另注入。这些是本地联调的固定值，部署环境的凭据放在 Kustomize 绑定 Secret 里：`bindings.example.yaml` 为每个绑定写出 `type`、`uri`，并以注释列出该类型可选的凭据键——`cache:distributed`、`queue`、`configuration:remote` 为 `username`、`password`，`blob` 为 `accessKey`、`secretKey`、`sessionToken`（2026-11-25 写明，ADR-0294；以前样板没有列出 ADR-0281 新增的绑定属性 `sessionToken`），`stream` 为 `security.protocol`、`sasl.mechanism`、`sasl.username`、`sasl.password`；`connection:relational` 的凭据在连接串里，没有单独的键。
 

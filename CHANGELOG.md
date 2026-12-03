@@ -4,6 +4,9 @@
 
 ## 未发布
 
+- MINOR：RFC-0014「Nacos Provider」支持 Nacos 3.x：新增选项 `ApiVersion`（`Auto` 默认、`V1`、`V3`），`Auto` 按地址不带凭据探测 `/v3/admin/core/state/liveness`，404 为 v1、v3 信封为 v3；v3 取配置 `/v3/client/cs/config`（`groupName`、`namespaceId`）、登录 `/v3/auth/user/login`，`code` 20004 是不存在，没有监听接口、带已知版本时取一次比较 MD5；多地址只在连不上、超时与探测不出版本时换地址（ADR-0374）。
+- MINOR：`packaging/app-manifest.md` 的 Nacos 依赖服务升到 `nacos/nacos-server:v3.3.1`：三个鉴权开关都关、令牌与身份键值取本地固定值，健康检查改为 `/nacos/v3/admin/core/state/readiness`，注入应用的绑定值不变（ADR-0374）。
+- MINOR：RFC-0024「版本」第 3 条写明随镜像升级而改变的健康检查与依赖服务自身的环境变量同样算 MINOR（ADR-0374）。
 - MINOR：`packaging/app-manifest.md` 的依赖服务镜像升到最新：PostgreSQL `19-alpine`（数据卷改挂 `/var/lib/postgresql`）、Redis `8-alpine`、RustFS `1.0.7`、Kafka `4.4.0`、Nacos `v2.5.5`；已有的 PostgreSQL 数据卷要导出后换镜像再导入（ADR-0373）。
 - MINOR：RFC-0024「版本」第 3 条写明打包的依赖服务镜像标签与随之改变的数据卷挂载点只是本地联调的缺省值，升级它们算 MINOR；换产品或改注入的绑定值仍按三级判定（ADR-0373）。
 
