@@ -63,12 +63,14 @@
 
 | 类型 | Compose 镜像 | `value` | Aspire |
 | --- | --- | --- | --- |
-| `connection:relational` | `postgres:17-alpine` | `Host=<name>;Port=5432;Database=<app>;Username=xihan;Password=xihan` | `AddPostgres(<name>).AddDatabase(<app>)` |
-| `cache:distributed` | `redis:7-alpine` | `<name>:6379` | `AddRedis(<name>)` |
+| `connection:relational` | `postgres:19-alpine`（数据卷 `<name>-data:/var/lib/postgresql`，数据在其下按大版本分目录） | `Host=<name>;Port=5432;Database=<app>;Username=xihan;Password=xihan` | `AddPostgres(<name>).AddDatabase(<app>)` |
+| `cache:distributed` | `redis:8-alpine` | `<name>:6379` | `AddRedis(<name>)` |
 | `queue` | `rabbitmq:4-alpine` | `amqp://guest:guest@<name>:5672` | `AddRabbitMQ(<name>)` |
-| `blob` | `rustfs/rustfs:1.0.4`（S3 兼容，数据卷 `<name>-data:/data`） | `http://<name>:9000` | `AddContainer(<name>, "rustfs/rustfs", "1.0.4")`，注入 `GetEndpoint("api")` |
-| `stream` | `apache/kafka:4.1.0`（单节点 KRaft，`KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://<name>:9092`） | `<name>:9092` | `AddKafka(<name>)` |
-| `configuration:remote` | `nacos/nacos-server:v2.5.1`（`MODE=standalone`，数据卷 `<name>-data:/home/nacos/data`） | `http://<name>:8848` | `AddContainer(<name>, "nacos/nacos-server", "v2.5.1")`，注入 `GetEndpoint("http")` |
+| `blob` | `rustfs/rustfs:1.0.7`（S3 兼容，数据卷 `<name>-data:/data`） | `http://<name>:9000` | `AddContainer(<name>, "rustfs/rustfs", "1.0.7")`，注入 `GetEndpoint("api")` |
+| `stream` | `apache/kafka:4.4.0`（单节点 KRaft，`KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://<name>:9092`） | `<name>:9092` | `AddKafka(<name>)` |
+| `configuration:remote` | `nacos/nacos-server:v2.5.5`（`MODE=standalone`，数据卷 `<name>-data:/home/nacos/data`） | `http://<name>:8848` | `AddContainer(<name>, "nacos/nacos-server", "v2.5.5")`，注入 `GetEndpoint("http")` |
+
+依赖服务的镜像在 2026-12-03 升级（ADR-0373；以前是 `postgres:17-alpine` 且数据卷挂在 `/var/lib/postgresql/data`、`redis:7-alpine`、`rustfs/rustfs:1.0.4`、`apache/kafka:4.1.0`、`nacos/nacos-server:v2.5.1`）。PostgreSQL 18 起的官方镜像拒绝在 `/var/lib/postgresql/data` 下找到旧数据时启动，已有的数据卷要先导出、换镜像后再导入。Nacos 停在 2.x：3.x 去掉了 v1 的配置接口，且不设鉴权令牌不能启动。
 
 Compose 与 Aspire 注入的凭据属性（RFC-0016「资源绑定与配置节」，属性覆盖 Provider 配置节里的同类键）：`blob` 的 RustFS 以 `RUSTFS_ACCESS_KEY=xihan`、`RUSTFS_SECRET_KEY=xihanxihan` 启动，应用得到 `XiHan__Bindings__<name>__accessKey=xihan` 与 `XiHan__Bindings__<name>__secretKey=xihanxihan`；其余类型的凭据已在主值里（PostgreSQL 连接串、AMQP URI 的 `guest:guest`，Aspire 的集成资源连接串自带凭据）或依赖服务未开认证（Redis、Kafka、Nacos），不另注入。这些是本地联调的固定值，部署环境的凭据放在 Kustomize 绑定 Secret 里：`bindings.example.yaml` 为每个绑定写出 `type`、`uri`，并以注释列出该类型可选的凭据键——`cache:distributed`、`queue`、`configuration:remote` 为 `username`、`password`，`blob` 为 `accessKey`、`secretKey`、`sessionToken`（2026-11-25 写明，ADR-0294；以前样板没有列出 ADR-0281 新增的绑定属性 `sessionToken`），`stream` 为 `security.protocol`、`sasl.mechanism`、`sasl.username`、`sasl.password`；`connection:relational` 的凭据在连接串里，没有单独的键。
 

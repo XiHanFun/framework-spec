@@ -2,6 +2,11 @@
 
 按 RFC-0024「版本」：PATCH 不改规范性内容；MINOR 只增或写死以前不作规定的行为；MAJOR 改已经写明的行为、删除或线上不兼容。`v1.0.0` 之前的 rc 之间允许任何改动。每条注明对应的 XiHan.Framework ADR。
 
+## 未发布
+
+- MINOR：`packaging/app-manifest.md` 的依赖服务镜像升到最新：PostgreSQL `19-alpine`（数据卷改挂 `/var/lib/postgresql`）、Redis `8-alpine`、RustFS `1.0.7`、Kafka `4.4.0`、Nacos `v2.5.5`；已有的 PostgreSQL 数据卷要导出后换镜像再导入（ADR-0373）。
+- MINOR：RFC-0024「版本」第 3 条写明打包的依赖服务镜像标签与随之改变的数据卷挂载点只是本地联调的缺省值，升级它们算 MINOR；换产品或改注入的绑定值仍按三级判定（ADR-0373）。
+
 ## v1.0.1（2026-12-01）
 
 - PATCH：Go 一致性模块挪到仓库根：模块路径由 `github.com/xihanfun/framework-spec/conformance` 改为 `github.com/xihanfun/framework-spec`，包的导入路径不变，每个版本只打 `vX.Y.Z`、不再打 `conformance/vX.Y.Z`；Go 的消费方把 `go.mod` 里的依赖换成 `github.com/xihanfun/framework-spec`，安装运行器要写明版本，`@latest` 会解析到已停用的子目录模块（ADR-0372）。
