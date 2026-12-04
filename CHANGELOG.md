@@ -4,6 +4,7 @@
 
 ## 未发布
 
+- MINOR：RFC-0005「读写分离」写明 SqlSugar 特性建的每个连接不论配没配从库，每个作用域都用一份配置副本：SqlSugar 的分表写入在执行中途临时置空配置上的 `AopEvents.DataExecuting`，共用时别的作用域在这期间的新增、更新与软删除跳过应用的回调。以前写的是没配从库时作用域共用特性建的那份；改的是同一进程里各作用域之间的隔离，不影响互通（ADR-0384）。
 - MINOR：RFC-0014「Nacos Provider」支持 Nacos 3.x：新增选项 `ApiVersion`（`Auto` 默认、`V1`、`V3`），`Auto` 按地址不带凭据探测 `/v3/admin/core/state/liveness`，404 为 v1、v3 信封为 v3；v3 取配置 `/v3/client/cs/config`（`groupName`、`namespaceId`）、登录 `/v3/auth/user/login`，`code` 20004 是不存在，没有监听接口、带已知版本时取一次比较 MD5；多地址只在连不上、超时与探测不出版本时换地址（ADR-0374）。
 - MINOR：`packaging/app-manifest.md` 的 Nacos 依赖服务升到 `nacos/nacos-server:v3.3.1`：三个鉴权开关都关、令牌与身份键值取本地固定值，健康检查改为 `/nacos/v3/admin/core/state/readiness`，注入应用的绑定值不变（ADR-0374）。
 - MINOR：RFC-0024「版本」第 3 条写明随镜像升级而改变的健康检查与依赖服务自身的环境变量同样算 MINOR（ADR-0374）。
