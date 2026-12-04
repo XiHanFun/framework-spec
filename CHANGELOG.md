@@ -2,7 +2,7 @@
 
 按 RFC-0024「版本」：PATCH 不改规范性内容；MINOR 只增或写死以前不作规定的行为；MAJOR 改已经写明的行为、删除或线上不兼容。`v1.0.0` 之前的 rc 之间允许任何改动。每条注明对应的 XiHan.Framework ADR。
 
-## 未发布
+## v1.1.0（2026-12-04）
 
 - MINOR：RFC-0005「读写分离」写明 SqlSugar 特性建的每个连接不论配没配从库，每个作用域都用一份配置副本：SqlSugar 的分表写入在执行中途临时置空配置上的 `AopEvents.DataExecuting`，共用时别的作用域在这期间的新增、更新与软删除跳过应用的回调。以前写的是没配从库时作用域共用特性建的那份；改的是同一进程里各作用域之间的隔离，不影响互通（ADR-0384）。
 - MINOR：RFC-0014「Nacos Provider」支持 Nacos 3.x：新增选项 `ApiVersion`（`Auto` 默认、`V1`、`V3`），`Auto` 按地址不带凭据探测 `/v3/admin/core/state/liveness`，404 为 v1、v3 信封为 v3；v3 取配置 `/v3/client/cs/config`（`groupName`、`namespaceId`）、登录 `/v3/auth/user/login`，`code` 20004 是不存在，没有监听接口、带已知版本时取一次比较 MD5；多地址只在连不上、超时与探测不出版本时换地址（ADR-0374）。
