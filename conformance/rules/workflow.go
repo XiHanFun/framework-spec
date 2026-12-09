@@ -42,7 +42,8 @@ var WorkflowEventTopics = []string{
 	"workflow.instance.migrated", "workflow.instance.timedout",
 	"workflow.node.executing", "workflow.node.executed", "workflow.node.faulted",
 	"workflow.task.created", "workflow.task.completed", "workflow.task.transferred", "workflow.task.claimed",
-	"workflow.task.released", "workflow.task.returned", "workflow.task.urged", "workflow.task.reminder",
+	"workflow.task.released", "workflow.task.returned", "workflow.task.urged", "workflow.task.removed",
+	"workflow.task.revoked", "workflow.task.reminder",
 	"workflow.external.created", "workflow.external.completed", "workflow.external.failed",
 	"workflow.custom",
 }

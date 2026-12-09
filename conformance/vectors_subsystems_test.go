@@ -570,7 +570,7 @@ var subsystemChecks = map[string]func(t *testing.T) any{
 	},
 	"workflow/workflow-event-topics.json": func(t *testing.T) any {
 		events, err := conformance.WorkflowEventTopics()
-		if err != nil || events.Source == "" || len(events.Topics) != 25 {
+		if err != nil || events.Source == "" || len(events.Topics) != 27 {
 			t.Errorf("workflow event topics: %v", err)
 		}
 		return events

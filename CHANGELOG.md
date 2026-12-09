@@ -2,6 +2,10 @@
 
 按 RFC-0024「版本」：PATCH 不改规范性内容；MINOR 只增或写死以前不作规定的行为；MAJOR 改已经写明的行为、删除或线上不兼容。`v1.0.0` 之前的 rc 之间允许任何改动。每条注明对应的 XiHan.Framework ADR。
 
+## 未发布
+
+- MINOR：RFC-0021「用户任务」新增减签 `RemoveAssigneesAsync`、撤销本人的一票 `RevokeAsync`、退回发起人（`UserTaskReturn.ToStarter`）与重新提交 `ResubmitAsync`，`UserTask` 加 `Resubmit`；新增事件主题 `workflow.task.removed`、`workflow.task.revoked`（向量 `workflow-event-topics.json` 改为 27 个）与错误码 `WORKFLOW_CONFLICT_006`（不能撤销）；`WORKFLOW_VALIDATION_002`、`WORKFLOW_NOTFOUND_003` 补上对应的原因。能力 `workflow.execution@1` 新增推演 `IWorkflowSimulator`：按变量与假定的结果走出路径与每个用户任务的指派人，不建实例（ADR-0387）。
+
 ## v1.1.0（2026-12-04）
 
 - MINOR：RFC-0005「读写分离」写明 SqlSugar 特性建的每个连接不论配没配从库，每个作用域都用一份配置副本：SqlSugar 的分表写入在执行中途临时置空配置上的 `AopEvents.DataExecuting`，共用时别的作用域在这期间的新增、更新与软删除跳过应用的回调。以前写的是没配从库时作用域共用特性建的那份；改的是同一进程里各作用域之间的隔离，不影响互通（ADR-0384）。
