@@ -2,7 +2,7 @@
 
 按 RFC-0024「版本」：PATCH 不改规范性内容；MINOR 只增或写死以前不作规定的行为；MAJOR 改已经写明的行为、删除或线上不兼容。`v1.0.0` 之前的 rc 之间允许任何改动。每条注明对应的 XiHan.Framework ADR。
 
-## 未发布
+## v1.3.0（2026-12-14）
 
 - MINOR：RFC-0011 的契约增加 `HttpRoute`：操作声明自己的 HTTP 路由，文本是 `/template` 或 `METHOD /template`；`conventions/operation-ids.md` 写明取用的次序是部署配置的覆盖、契约的声明、推导。没有声明的操作路由不变；生成器诊断增加 `XHG008`、`XHG009`（ADR-0388）。
 - MINOR：`protocol/http.md`「路由冲突」写明只差路由参数名或字面段大小写的两条路由也算同一条，以 `PROTOCOLS_CONFLICT_002` 启动失败；以前启动成功，请求到来才以 500 失败（ADR-0388）。
