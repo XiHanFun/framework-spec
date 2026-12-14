@@ -26,7 +26,7 @@
 
 ## 操作映射（RFC-0011）
 
-- 路由推导见 `conventions/operation-ids.md`；显式覆盖写在 `XiHan:Protocols:Http:Routes:<操作 ID>`，统一前缀 `XiHan:Protocols:Http:RoutePrefix`。
+- 路由推导见 `conventions/operation-ids.md`；操作可以在契约上以 `HttpRoute` 声明自己的路由（2026-12-14 增补，ADR-0388），部署的显式覆盖优先于它，写在 `XiHan:Protocols:Http:Routes:<操作 ID>`，统一前缀 `XiHan:Protocols:Http:RoutePrefix`。
 - 请求体在 Validate 阶段（Authorize 之后）才读（ADR-0176）：只有 `POST`、`PUT`、`PATCH` 读请求体；有请求体时 `Content-Type` 必须是 `application/json` 或 `+json` 结尾的类型，否则 `PROTOCOLS_VALIDATION_012`（浏览器跨站的简单请求 `text/plain`、表单因此不能调用操作）；超过 `XiHan:Protocols:Http:MaxRequestBodyBytes`（缺省 4 MiB）即 `PROTOCOLS_VALIDATION_011`，有 `Content-Length` 时不读请求体，没有时读到上限即停。两者都是 400。
 - 请求载荷 = 路由值 ∪ JSON 请求体 ∪ 查询串，合并成一个 JSON 对象；同名时路由值 > 请求体 > 查询串。路由值与查询串按请求类型序列化元数据里的属性类型写入：布尔、整数、浮点与数值枚举写成 JSON 字面量，集合属性写成数组（单值也是一元数组），其余写字符串；属性名不分大小写匹配并改写成序列化名。没有类型化元数据（插件代理）或找不到属性时按字符串写入，多值写成字符串数组；解析不了的值按字符串写入，由反序列化报出载荷不合法。
 - 成功：`create` 201，其余 200；正文为响应类型的 JSON，`Content-Type: application/json; charset=utf-8`。
@@ -34,7 +34,7 @@
 - `Retry-After`（2026-11-29 新增，ADR-0360）：状态码为 429 或 503、`Error.Details` 的 `retryAfter` 是非负数值（秒）时写 `Retry-After: <秒>`（RFC 9110 §10.2.3 的 delay-seconds），带小数的向上取整，不让客户端提前重试；没有、为负或不是数值时不写，其余状态码不写。内核的限流（`KERNEL_UNAVAILABLE_002`）与熔断（`KERNEL_UNAVAILABLE_004`）都带 `retryAfter`。
 - 不发布：`Expose` 不含 `Http` 的操作、`Stability.Internal` 的操作。
 - 端点跟随登记表（2026-11-23 修订，ADR-0251；以前在映射时取快照，此后登记的操作没有路由，撤回的操作的路由留着并答复 `KERNEL_NOTFOUND_001`）：`MapXiHanOperations()` 映射一个随 `OperationRegistry` 变化的端点集合（变更令牌，RFC-0011）。此后登记的操作（插件运行期加载、首次握手失败后重试成功）立即有路由；撤回的操作随之没有路由，请求按宿主对未匹配地址的处理答复（通常是 404）。已经在执行的请求照常完成。映射的返回值上加的约定作用于每个操作端点，含此后出现的。
-- 路由冲突：两个操作推导出同一条路由（方法 + 模板）时，映射时已登记的启动失败（`PROTOCOLS_CONFLICT_002`）；此后登记的经 `EnforceAdditions` 核对，与已登记的或同一组里的重复即整组不登记，返回同一错误码，已有的路由不变。
+- 路由冲突：两个操作得到同一条路由时（方法相同，模板相同或只差路由参数的名字与字面段的大小写，后两种匹配的是同一批请求，2026-12-14 写明，ADR-0388；以前只比模板文本，这两种启动成功、请求到来才以 500 失败），映射时已登记的启动失败（`PROTOCOLS_CONFLICT_002`）；此后登记的经 `EnforceAdditions` 核对，与已登记的或同一组里的重复即整组不登记，返回同一错误码，已有的路由不变。
 - 节点角色（2026-11-30 写明，ADR-0370）：本节点没有 `http` 角色（RFC-0002「节点角色」）时 `MapXiHanOperations()` 与 `MapXiHanOpenApi()` 都不映射端点，返回不含端点的路由组；路由冲突照样在映射时报出、此后的登记照样核对，各节点的结论相同。没有配置节点角色时照常映射。
 
 ## OpenAPI

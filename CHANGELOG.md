@@ -2,6 +2,11 @@
 
 按 RFC-0024「版本」：PATCH 不改规范性内容；MINOR 只增或写死以前不作规定的行为；MAJOR 改已经写明的行为、删除或线上不兼容。`v1.0.0` 之前的 rc 之间允许任何改动。每条注明对应的 XiHan.Framework ADR。
 
+## 未发布
+
+- MINOR：RFC-0011 的契约增加 `HttpRoute`：操作声明自己的 HTTP 路由，文本是 `/template` 或 `METHOD /template`；`conventions/operation-ids.md` 写明取用的次序是部署配置的覆盖、契约的声明、推导。没有声明的操作路由不变；生成器诊断增加 `XHG008`、`XHG009`（ADR-0388）。
+- MINOR：`protocol/http.md`「路由冲突」写明只差路由参数名或字面段大小写的两条路由也算同一条，以 `PROTOCOLS_CONFLICT_002` 启动失败；以前启动成功，请求到来才以 500 失败（ADR-0388）。
+
 ## v1.2.0（2026-12-10）
 
 - MINOR：RFC-0021「用户任务」新增减签 `RemoveAssigneesAsync`、撤销本人的一票 `RevokeAsync`、退回发起人（`UserTaskReturn.ToStarter`）与重新提交 `ResubmitAsync`，`UserTask` 加 `Resubmit`；新增事件主题 `workflow.task.removed`、`workflow.task.revoked`（向量 `workflow-event-topics.json` 改为 27 个）与错误码 `WORKFLOW_CONFLICT_006`（不能撤销）；`WORKFLOW_VALIDATION_002`、`WORKFLOW_NOTFOUND_003` 补上对应的原因。能力 `workflow.execution@1` 新增推演 `IWorkflowSimulator`：按变量与假定的结果走出路径与每个用户任务的指派人，不建实例（ADR-0387）。
