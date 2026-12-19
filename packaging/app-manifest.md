@@ -63,12 +63,19 @@
 
 | 类型 | Compose 镜像 | `value` | Aspire |
 | --- | --- | --- | --- |
-| `connection:relational` | `postgres:19-alpine`（数据卷 `<name>-data:/var/lib/postgresql`，数据在其下按大版本分目录） | `Host=<name>;Port=5432;Database=<app>;Username=xihan;Password=xihan` | `AddPostgres(<name>).AddDatabase(<app>)` |
+| `connection:relational` | `postgres:19-alpine`（数据卷 `<name>-data:/var/lib/postgresql`，数据在其下按大版本分目录） | `Host=<name>;Port=5432;Database=<app>;Username=xihan;Password=xihan` | `AddPostgres(<name>).AddDatabase(<name>-database, <app>)` |
 | `cache:distributed` | `redis:8-alpine` | `<name>:6379` | `AddRedis(<name>)` |
 | `queue` | `rabbitmq:4-alpine` | `amqp://guest:guest@<name>:5672` | `AddRabbitMQ(<name>)` |
 | `blob` | `rustfs/rustfs:1.0.7`（S3 兼容，数据卷 `<name>-data:/data`） | `http://<name>:9000` | `AddContainer(<name>, "rustfs/rustfs", "1.0.7")`，注入 `GetEndpoint("api")` |
 | `stream` | `apache/kafka:4.4.0`（单节点 KRaft，`KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://<name>:9092`） | `<name>:9092` | `AddKafka(<name>)` |
 | `configuration:remote` | `nacos/nacos-server:v3.3.1`（`MODE=standalone`，鉴权全关：`NACOS_AUTH_ENABLE`、`NACOS_AUTH_ADMIN_ENABLE`、`NACOS_AUTH_CONSOLE_ENABLE` 都为 `false`；镜像启动必需的 `NACOS_AUTH_TOKEN=eGloYW4tbG9jYWwtbmFjb3MtYXV0aC10b2tlbi0wMTIzNDU2Nzg5`、`NACOS_AUTH_IDENTITY_KEY=xihan`、`NACOS_AUTH_IDENTITY_VALUE=xihan`；数据卷 `<name>-data:/home/nacos/data`） | `http://<name>:8848` | `AddContainer(<name>, "nacos/nacos-server", "v3.3.1")`，同样的环境变量，注入 `GetEndpoint("http")` |
+
+Aspire 的资源名在一个 AppHost 里不分大小写不能重复（2026-12-19 修订，ADR-0397；以前写的是 `AddPostgres(<name>).AddDatabase(<app>)`，数据库资源与应用项目都叫 `<app>`，有这种绑定的 AppHost 一启动就失败）：
+
+- 应用项目的资源名是 `<app>`，绑定的资源名是 `<name>`；两者相同时应用保留名字，绑定的资源按下面的办法改名。
+- `connection:relational` 的数据库是服务器之外的又一个资源，名为 `<name>-database`；库名另外给出，仍是 `<app>`，注入的连接串不变。
+- 要用的名字已是应用、某个绑定或前面生成的资源的名字时，在后面加 `-2`，还重复就加 `-3`，依此类推；按绑定名的序数次序逐个取名，同一份清单每次得到同样的名字。
+- 应用读的环境变量仍按绑定名，是 `XiHan__Bindings__<name>__…`，不受资源改名影响；`WithReference` 另外注入的 `ConnectionStrings__<资源名>` 跟着资源名变，框架不读它。
 
 依赖服务的镜像在 2026-12-03 升级（ADR-0373；以前是 `postgres:17-alpine` 且数据卷挂在 `/var/lib/postgresql/data`、`redis:7-alpine`、`rustfs/rustfs:1.0.4`、`apache/kafka:4.1.0`、`nacos/nacos-server:v2.5.1`）。PostgreSQL 18 起的官方镜像拒绝在 `/var/lib/postgresql/data` 下找到旧数据时启动，已有的数据卷要先导出、换镜像后再导入。Nacos 同日再升到 3.x（ADR-0374；ADR-0373 时停在 `v2.5.5`，健康检查是 `/nacos/v1/console/health/readiness`、只设 `MODE`）：`Configuration.Nacos` 已能用 3.x 的 v3 客户端接口（RFC-0014「Nacos Provider」）；3.3 缺省开启鉴权、镜像不设 `NACOS_AUTH_TOKEN` 与 `NACOS_AUTH_IDENTITY_KEY` / `VALUE` 就退出，所以三个鉴权开关显式关掉，令牌与身份键值取本地联调的固定值（令牌只是服务端签名用的密钥，鉴权关掉后不签发也不校验，不注入应用）。
 
