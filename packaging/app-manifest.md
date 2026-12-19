@@ -74,7 +74,10 @@ Aspire 的资源名在一个 AppHost 里不分大小写不能重复（2026-12-19
 
 - 应用项目的资源名是 `<app>`，绑定的资源名是 `<name>`；两者相同时应用保留名字，绑定的资源按下面的办法改名。
 - `connection:relational` 的数据库是服务器之外的又一个资源，名为 `<name>-database`；库名另外给出，仍是 `<app>`，注入的连接串不变。
-- 要用的名字已是应用、某个绑定或前面生成的资源的名字时，在后面加 `-2`，还重复就加 `-3`，依此类推；按绑定名的序数次序逐个取名，同一份清单每次得到同样的名字。
+- Aspire 的资源名不许有连续的 `-`、不许以 `-` 结尾，最长 64 个字符；清单比它宽，绑定名三条都不限，应用名不限连续的 `-`。不合的名字要改写（2026-12-19 写明，ADR-0397；以前原样使用，AppHost 一启动就失败）：连续的 `-` 并成一个，结尾的去掉，超长的从末尾截短，截口落在 `-` 上时把它也去掉。例如绑定 `db--main` 的资源叫 `db-main`，数据库叫 `db-main-database`。
+- `connection:relational`、`cache:distributed` 与 `queue` 的绑定资源名最长 55 个字符：Aspire 另为它们建名为 `<资源名>-password` 的参数，它受同样的 64 个字符限制。
+- 要用的名字已被占用时在后面加 `-2`，还重复就加 `-3`，依此类推；加上数字超长的，截短数字前面的部分。
+- 取名的先后：能原样用的绑定名先占住；应用名能原样用就用，不能的改写成没被占用的；其余按绑定名的序数次序逐个取，每个绑定先取自己的、再取数据库的。同一份清单每次得到同样的名字。
 - 应用读的环境变量仍按绑定名，是 `XiHan__Bindings__<name>__…`，不受资源改名影响；`WithReference` 另外注入的 `ConnectionStrings__<资源名>` 跟着资源名变，框架不读它。
 
 依赖服务的镜像在 2026-12-03 升级（ADR-0373；以前是 `postgres:17-alpine` 且数据卷挂在 `/var/lib/postgresql/data`、`redis:7-alpine`、`rustfs/rustfs:1.0.4`、`apache/kafka:4.1.0`、`nacos/nacos-server:v2.5.1`）。PostgreSQL 18 起的官方镜像拒绝在 `/var/lib/postgresql/data` 下找到旧数据时启动，已有的数据卷要先导出、换镜像后再导入。Nacos 同日再升到 3.x（ADR-0374；ADR-0373 时停在 `v2.5.5`，健康检查是 `/nacos/v1/console/health/readiness`、只设 `MODE`）：`Configuration.Nacos` 已能用 3.x 的 v3 客户端接口（RFC-0014「Nacos Provider」）；3.3 缺省开启鉴权、镜像不设 `NACOS_AUTH_TOKEN` 与 `NACOS_AUTH_IDENTITY_KEY` / `VALUE` 就退出，所以三个鉴权开关显式关掉，令牌与身份键值取本地联调的固定值（令牌只是服务端签名用的密钥，鉴权关掉后不签发也不校验，不注入应用）。
