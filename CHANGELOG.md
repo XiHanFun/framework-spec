@@ -10,6 +10,7 @@
 - MINOR：RFC-0021 的书签种类增加 `ChildCallback`：子实例到达终态而父实例的锁几次都等不到时，回调存成父实例上的书签，由轮询送达。以前没有规定送不到时怎么办，参考实现记一条日志就放弃，父实例一直等下去（ADR-0395）。
 - MINOR：`packaging/app-manifest.md` 的 Aspire 数据库资源改名为 `<name>-database`，库名仍是 `<app>`，并写明资源名怎么取、重复时怎么改名。以前写的是 `AddPostgres(<name>).AddDatabase(<app>)`，数据库与应用项目同名，照它生成的 AppHost 一启动就失败；注入应用的绑定值不变，不影响互通（ADR-0397）。
 - MINOR：`packaging/app-manifest.md` 写明 Aspire 不接受的资源名怎么改写：连续的 `-` 并成一个、结尾的去掉、超长的截短（64 个字符，另建口令参数的三种绑定是 55 个），并写明取名的先后。以前没有规定，这样的绑定名或应用名生成的 AppHost 一启动就失败；注入应用的绑定值不变，不影响互通（ADR-0397）。
+- MINOR：`packaging/app-manifest.md` 写明 Kustomize 产物里 Kubernetes 不接受的值怎么改写：绑定的卷名与缺省的 Secret 名、取自 `image.tag` 的标签 `app.kubernetes.io/version`、`config.files` 在 ConfigMap 里的键。以前没有规定，照清单原样写出的产物被 `kubectl apply` 拒绝；Kubernetes 接受的值都不变，挂载目录、镜像引用与容器里的文件名也不变，不影响互通（ADR-0398）。
 
 ## v1.3.0（2026-12-14）
 

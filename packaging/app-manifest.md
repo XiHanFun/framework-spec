@@ -16,7 +16,7 @@
 | `ports.http` | 否 | `8080` | 1–65535 |
 | `ports.grpc` | 否 | — | 1–65535，且不等于 `http`；有值时暴露 h2c 端点 |
 | `bindings.<name>.type` | 是（有绑定时） | — | `connection:relational` / `cache:distributed` / `queue` / `blob` / `stream` / `configuration:remote` |
-| `bindings.<name>.secret` | 否 | `<app>-<name>` | k8s Secret 名，DNS 标签（文法同 `name`） |
+| `bindings.<name>.secret` | 否 | `<app>-<name>`（Kubernetes 不接受时改写，见「映射」） | k8s Secret 名，DNS 标签（文法同 `name`） |
 | `config.mountPath` | 否 | `/etc/xihan` | 绝对路径 |
 | `config.files` | 否 | `[]` | 文件名（无目录分隔符），存在时内容进 ConfigMap，否则为 `{}`。ConfigMap 不加密、读得到它的人多，JSON 文件里有带值的凭据键（名字按 RFC-0014「选项里的凭据」，外加 `ConnectionStrings` 节）时 `pack` 生成 kustomize 失败 `CLI_VALIDATION_007`，列出文件与键的路径、不带值；凭据走绑定的 Secret 或环境变量（2026-11-13 修订，ADR-0222） |
 | `probes.startupSeconds` | 否 | `60` | ≥ `periodSeconds` |
@@ -79,6 +79,13 @@ Aspire 的资源名在一个 AppHost 里不分大小写不能重复（2026-12-19
 - 要用的名字已被占用时在后面加 `-2`，还重复就加 `-3`，依此类推；加上数字超长的，截短数字前面的部分。
 - 取名的先后：能原样用的绑定名先占住；应用名能原样用就用，不能的改写成没被占用的；其余按绑定名的序数次序逐个取，每个绑定先取自己的、再取数据库的。同一份清单每次得到同样的名字。
 - 应用读的环境变量仍按绑定名，是 `XiHan__Bindings__<name>__…`，不受资源改名影响；`WithReference` 另外注入的 `ConnectionStrings__<资源名>` 跟着资源名变，框架不读它。
+
+Kustomize 产物里的名字、标签值与 ConfigMap 的键，Kubernetes 的限制都比清单严（2026-12-19 写明，ADR-0398；以前原样使用，`kubectl apply` 拒绝这样的产物）。合限制的原样用，不合的改写；Deployment、`bindings.example.yaml` 与 ConfigMap 用同一份结果：
+
+- 卷名是 `binding-<name>`，最长 63 个字符；缺省的 Secret 名是 `<app>-<name>`，最长 253 个字符（Secret 名的上限，不是字段表里 `secret` 的 63 个）。两者都不许以 `-` 结尾，连续的 `-` 是合法的。不合的去掉结尾的 `-`，超长的从末尾截短，截口落在 `-` 上时把它也去掉。例如应用 `orders` 的绑定 `db-`，卷叫 `binding-db`，Secret 叫 `orders-db`。清单写明的 `secret` 不改写，挂载目录始终是 `/bindings/<name>`。
+- 标签 `app.kubernetes.io/version` 的值是 `image.tag`。标签值最长 63 个字符，只许字母、数字与 `-`、`_`、`.`，首尾是字母或数字，也可以为空。不合的依次改写：每个不许的字符换成一个 `-`，去掉开头的 `-`、`_`、`.`，截到前 63 个字符，再去掉结尾的这三种符号。镜像引用与 kustomization 的 `newTag` 仍是完整的 `image.tag`；选择器不用这个标签。
+- ConfigMap 的键是 `config.files` 的文件名。键最长 253 个字符，只许字母、数字与 `-`、`_`、`.`。不合的把每一段连续的不许的字符换成一个 `-`，超长的截短，截口的处理同上。只要有一个键改写过，Deployment 的配置卷就用 `items` 列出全部文件，把每个键映射回原来的文件名：容器里的文件名与清单一致，宿主按文件名排的先后（RFC-0016「挂载的配置目录」）不变；都没有改写时不写 `items`。以 `..` 开头的文件名不在此列，Kubernetes 的键与挂载路径都不许，宿主也跳过以 `.` 开头的文件。
+- 卷名、Secret 名与键各自不能重复。能原样用的名字与清单写明的 `secret` 先占住，改写的按绑定名或文件名的序数次序逐个取；要用的名字已被占用时加 `-2`，还重复就加 `-3`，依此类推，加上数字超长的截短数字前面的部分。同一份清单每次得到同样的结果。
 
 依赖服务的镜像在 2026-12-03 升级（ADR-0373；以前是 `postgres:17-alpine` 且数据卷挂在 `/var/lib/postgresql/data`、`redis:7-alpine`、`rustfs/rustfs:1.0.4`、`apache/kafka:4.1.0`、`nacos/nacos-server:v2.5.1`）。PostgreSQL 18 起的官方镜像拒绝在 `/var/lib/postgresql/data` 下找到旧数据时启动，已有的数据卷要先导出、换镜像后再导入。Nacos 同日再升到 3.x（ADR-0374；ADR-0373 时停在 `v2.5.5`，健康检查是 `/nacos/v1/console/health/readiness`、只设 `MODE`）：`Configuration.Nacos` 已能用 3.x 的 v3 客户端接口（RFC-0014「Nacos Provider」）；3.3 缺省开启鉴权、镜像不设 `NACOS_AUTH_TOKEN` 与 `NACOS_AUTH_IDENTITY_KEY` / `VALUE` 就退出，所以三个鉴权开关显式关掉，令牌与身份键值取本地联调的固定值（令牌只是服务端签名用的密钥，鉴权关掉后不签发也不校验，不注入应用）。
 
