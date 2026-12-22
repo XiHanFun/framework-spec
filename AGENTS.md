@@ -76,8 +76,8 @@ XiHan Spec 是 XiHan Framework 的语言中立规范：RFC、规范性文档（�
 | 破坏性变更 | `buf breaking --against ".git#branch=origin/dev"`（CI：PR 相对目标分支，推送相对推送前的提交） |
 | 生成协议代码 | `buf generate`，之后 `git status --porcelain -- conformance/internal` 必须为空 |
 | 格式与静态检查 | `conformance/`：`test -z "$(gofmt -l .)" && go vet ./... && GOOS=windows go vet ./...`（后一条盖住只在 Windows 上编译的文件） |
-| 向量、规则与运行器测试 | `conformance/`：`go test -race ./...` |
-| 登记表、Schema 与档表 | `tools/speccheck/`：`test -z "$(gofmt -l .)" && go vet ./... && go test ./...` |
+| 向量、规则与运行器测试（一次一个包，不跑 `./...`） | `conformance/`：向量与档表 `go test -race .`，规则 `go test -race ./rules`，运行器 `go test -race ./plugin` |
+| 登记表、Schema 与档表 | `tools/speccheck/`：先 `go test .`，通过后 `test -z "$(gofmt -l .)" && go vet ./...` |
 | 构建运行器 | `conformance/`：`go build -o bin/xihan-conformance ./cmd/xihan-conformance` |
 | 校验向量文件 | `conformance/bin/xihan-conformance vectors` |
 | 对插件跑黑盒运行器 | `conformance/bin/xihan-conformance plugin --dir <插件目录> --exclude echoes.crash --sample 'echoes.create={"text":"x"}'` |
@@ -110,7 +110,19 @@ XiHan Spec 是 XiHan Framework 的语言中立规范：RFC、规范性文档（�
 
 ## 测试
 
-- 改规则补向量与 `rules/*_test.go` 的回放；改向量文件或档表跑 `conformance` 的 `go test`（每个向量文件至少属于一个档）与 `tools/speccheck`（每个规范文件至少属于一个档、RFC 状态行与档表一致、错误码已登记、清单向量与 Schema 一致）。
+### 分开跑，禁止全量
+
+本机跑测试必须分开，一次只跑一个包，跑完一个再跑下一个；绝对禁止全量单测，它会占满开发机。
+
+- `conformance/` 里用 `go test .`、`go test ./rules` 或 `go test ./plugin`，`tools/speccheck/` 里用 `go test .`，只跑几个用例加 `-run <用例名>`；不跑 `go test ./...`，也不在一条命令里写几个包。
+- 不用别的写法凑出全量：不写循环把所有包依次跑完，不同时开几个测试命令。
+- 只跑改动影响到的包：改规则跑 `./rules`，改运行器跑 `./plugin`，改向量或档表跑 `conformance` 的根包与 `tools/speccheck`。没跑的如实写明。
+- 先测试，后门禁：等受影响的测试跑完、结果出来并通过，再跑 `buf lint`、`gofmt`、`go vet` 与生成物核对；测试运行时不同时跑它们，测试红了先修。
+- 中途停掉测试后，确认它起的子进程也退出了。全部测试都过一遍只由 CI 做。
+
+### 写法
+
+- 改规则补向量与 `rules/*_test.go` 的回放；改向量文件或档表跑 `conformance` 根包的 `go test .`（每个向量文件至少属于一个档）与 `tools/speccheck`（每个规范文件至少属于一个档、RFC 状态行与档表一致、错误码已登记、清单向量与 Schema 一致）。
 - 运行器的新用例同时补 `plugin/fake_test.go`：合规的假插件必须通过，按以前做法应答的假插件必须在新用例上失败。
 - 改插件协议或运行器时，用真实插件在 Windows 与 Linux 上各跑一遍全部用例（Windows 上回调端点是命名管道 + 回环 TCP，其他系统是 Unix 套接字 + 回环 TCP），例如 Go SDK 的 `examples/echo` 与 XiHan.Framework 的 `framework/samples/EchoPlugin`。
 - 新增向量文件会让认领该档的实现的覆盖测试失败，向用户报告受影响的仓库，由各实现回放或登记缺口。
@@ -142,11 +154,12 @@ XiHan Spec 是 XiHan Framework 的语言中立规范：RFC、规范性文档（�
 - 提交信息只写一行标题，不写正文。说明一句话讲这次改动的结果，不超过 40 个字（汉字、字母、数字、标点各算一个，末尾的 `（ADR-NNNN）` 不计）；不再用「：」「；」往下展开，不罗列文件、成员、取值与改前改后，不写测试数量与门禁结果，这些细节写进 RFC 正文、ADR 与 `CHANGELOG.md`。细则见 `commit-msg` 技能。
 - 保留用户已有和无关改动；不要 reset、checkout 或清理它们。
 - 一项规范改动一个提交：正文、向量、规则、运行器、档表与 `CHANGELOG.md` 属于同一闭环时放在同一提交。
-- 提交前检查 `git diff --check` 与相关门禁（至少 `buf lint`、`gofmt`、`go vet`、两个模块的 `go test`）。
+- 提交前检查 `git diff --check` 与受影响包的测试（逐个跑，不跑全量），通过后再跑相关门禁（至少 `buf lint`、`gofmt`、`go vet`）。
 - 不推送、不打标签、不创建远程 PR，除非用户明确要求。
 
 ## 禁止事项
 
+- 不在本机跑全量单测。
 - 不凭空发明规范行为，不手算或从某个 SDK 抄向量期望值。
 - 不把规范性要求只写在 ADR、提交说明或文档站里。
 - 不改已发布的错误码、能力 ID、Baggage 键、操作 ID，不复用撤销的错误码序号，不移动已推送的标签。

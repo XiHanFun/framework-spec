@@ -9,20 +9,22 @@ description: 在 XiHan Spec 仓库跑门禁、核对协议生成物、构建运�
 
 ## 标准验证
 
-在仓库根执行：
+在仓库根执行，先跑受影响包的测试，结果出来并通过后再跑后面的门禁：
 
 ```bash
+(cd conformance && go test -race ./rules)   # 受影响的包，一次一个：. 、./rules、./plugin
+(cd tools/speccheck && go test .)           # 动了规范文件、登记表、Schema 或档表时
 buf lint
 buf format --diff --exit-code
 buf generate && test -z "$(git status --porcelain -- conformance/internal)"
-(cd conformance && test -z "$(gofmt -l .)" && go vet ./... && GOOS=windows go vet ./... && go test -race ./...)
-(cd tools/speccheck && test -z "$(gofmt -l .)" && go vet ./... && go test ./...)
+(cd conformance && test -z "$(gofmt -l .)" && go vet ./... && GOOS=windows go vet ./...)
+(cd tools/speccheck && test -z "$(gofmt -l .)" && go vet ./...)
 (cd conformance && go build -o bin/xihan-conformance ./cmd/xihan-conformance && bin/xihan-conformance vectors)
 ```
 
 改了协议还要跑破坏性变更检查：`buf breaking --against ".git#branch=origin/dev"`。
 
-- 先跑受影响的包（`go test ./rules`、`go test ./plugin -run <用例>`），再跑完整门禁。
+- 只跑受影响的包（`go test ./rules`、`go test ./plugin -run <用例>`），跑完一个再跑下一个；绝对禁止全量单测（`go test ./...`），全部测试只由 CI 跑（见 `AGENTS.md`「分开跑，禁止全量」）。
 - 本机没有 C 编译器时 `-race` 跑不起来（需要 cgo），去掉 `-race` 跑，并说明竞态检查交给 CI。
 - 生成物 `conformance/internal/pluginv1` 与 `plugin/plugin.proto` 不一致时重新 `buf generate` 并提交，不手改。
 - 不删测试、不删向量用例、不改 CI 门槛制造通过；失败时保留输出作为证据。
