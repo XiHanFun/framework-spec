@@ -2,7 +2,7 @@
 
 <h1>XiHan Spec</h1>
 
-<h3>XiHan Framework 与各语言 SDK 共同遵循的语言中立规范</h3>
+<h3>XiHan 框架的语言无关规范，.NET 实现和各语言 SDK 都按它验证</h3>
 
 <p>
   <a href="https://github.com/XiHanFun/framework-spec/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/XiHanFun/framework-spec/ci.yml?branch=main&style=flat-square&label=CI" /></a>
@@ -21,7 +21,7 @@
 
 </div>
 
-XiHan Spec 是 XiHan Framework 的语言中立规范：原语语义与线上编码、清单 Schema、调用上下文与传播、管道阶段与排序、进程外插件协议 `xihan.plugin.v1` 与 Wasm 载体、协议映射、应用清单与打包，以及数据驱动的一致性向量和黑盒运行器。参考实现是 .NET 的 [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)，各语言 SDK 见[生态](#生态)。
+XiHan Spec 定义基础构件、清单、调用上下文、11 段执行管道、操作契约、进程外插件协议 `xihan.plugin.v1`，以及 HTTP、gRPC、MCP、CloudEvents、命令行的协议映射，另有 Wasm 载体、应用清单与打包。附带符合性验证向量和黑盒运行器，.NET 实现和 Go、TypeScript、Rust、Java、Python、PHP 各语言 SDK 都按它验证。参考实现是 .NET 的 [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)，各语言 SDK 见[生态](#生态)。
 
 ## 目录
 

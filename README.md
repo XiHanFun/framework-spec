@@ -2,7 +2,7 @@
 
 <h1>XiHan Spec</h1>
 
-<h3>The language-neutral specification shared by XiHan Framework and its SDKs</h3>
+<h3>The language-neutral specification of XiHan Framework, verified across .NET and every SDK</h3>
 
 <p>
   <a href="https://github.com/XiHanFun/framework-spec/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/XiHanFun/framework-spec/ci.yml?branch=main&style=flat-square&label=CI" /></a>
@@ -21,7 +21,7 @@
 
 </div>
 
-XiHan Spec is the language-neutral specification of XiHan Framework: primitive semantics and wire encoding, the manifest schema, the invocation context and its propagation, pipeline stages and ordering, the out-of-process plugin protocol `xihan.plugin.v1` and the Wasm carrier, protocol mappings, application manifests and packaging, plus data-driven conformance vectors and a black-box runner. The reference implementation is [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework) for .NET; SDKs for other languages are listed under [Ecosystem](#ecosystem).
+XiHan Spec defines primitives, manifests, the invocation context, the 11-stage pipeline, operation contracts, the out-of-process plugin protocol `xihan.plugin.v1` and HTTP/gRPC/MCP/CloudEvents/CLI mappings, along with the Wasm carrier, application manifests and packaging. Conformance vectors and a black-box runner verify the .NET implementation and the Go, TypeScript, Rust, Java, Python and PHP SDKs. The reference implementation is [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework) for .NET; SDKs for other languages are listed under [Ecosystem](#ecosystem).
 
 ## Contents
 
