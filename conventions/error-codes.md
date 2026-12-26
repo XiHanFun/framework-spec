@@ -267,8 +267,10 @@ Sequence  = 三位数字，域内唯一，一经发布不复用
 | `AI_NOTFOUND_003` | AI 工具不存在 |
 | `AI_DENIED_001` | 请求被护栏拦截 |
 | `AI_TIMEOUT_001` | 模型调用超时：Provider 的超时令牌（`TimeoutSeconds`）已触发即是，调用方同时取消、Provider 接住取消正常返回也一样；Provider 报告了自己的超时同样是它（RFC-0022「超时与取消」，2026-11-02 起） |
+| `AI_TIMEOUT_002` | 外部 MCP 工具在时限内没有应答；只交给模型，不作为调用的错误返回（RFC-0022「外部 MCP 工具」，2026-12-27，ADR-0402） |
 | `AI_UNAVAILABLE_001` | 模型端点不可达或返回错误 |
 | `AI_UNAVAILABLE_002` | 知识库存储未装配或不可达（向量库连接器抛出的异常，含其自身的容量限制）；健康项 `ai.vectordata.store` 的探针遇到连接器抛出时条目 Degraded 也是它（2026-11-04 起） |
+| `AI_UNAVAILABLE_003` | 外部 MCP 工具没有调成：连不上、对方报错或拒绝；只交给模型，不作为调用的错误返回（RFC-0022「外部 MCP 工具」，2026-12-27，ADR-0402） |
 | `AI_UNEXPECTED_001` | 护栏、工具或 Provider 抛出未处理异常 |
 | `CLI_NOTFOUND_001` | 应用清单文件不存在 |
 | `CLI_VALIDATION_001` | 应用清单不合法，或 `--only` 的产物种类不认识 |

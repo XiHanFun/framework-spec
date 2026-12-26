@@ -50,6 +50,7 @@ Version        = %x31-39 *DIGIT  ; 不带前导零的正整数，不超过 21474
 | `workflow.execution` | 持久化执行 |
 | `search.fulltext` | 全文检索（保留，尚无实现） |
 | `ai.chat` / `ai.embedding` / `ai.tools` / `ai.knowledge` | AI 端口：聊天、嵌入、工具目录、知识库（RFC-0022） |
+| `ai.mcp` | 连接外部 MCP 服务，把它的工具交给模型（RFC-0022「外部 MCP 工具」，可不装，ADR-0402） |
 | `actors.virtual` | 虚拟 Actor（保留，尚无实现） |
 | `hosting.aspnetcore` / `hosting.commandline` | 宿主（保留，尚无实现） |
 | `protocols.http` / `protocols.grpc` / `protocols.mcp` / `protocols.cloudevents` / `protocols.webhooks` | 协议适配器（`protocols.webhooks` 是入站 Webhook，RFC-0025） |
