@@ -2,7 +2,7 @@
 
 按 RFC-0024「版本」：PATCH 不改规范性内容；MINOR 只增或写死以前不作规定的行为；MAJOR 改已经写明的行为、删除或线上不兼容。`v1.0.0` 之前的 rc 之间允许任何改动。每条注明对应的 XiHan.Framework ADR。
 
-## 未发布
+## v1.6.1（2026-12-27）
 
 - PATCH：规范仓库只留文档、JSON 与 proto，去掉 Go 一致性模块、黑盒运行器 `xihan-conformance` 与 `tools/speccheck`。插件的黑盒核对改用 XiHan.Framework 的命令 `xihan plugin verify`，用例相同；向量与档表留在原处，期望值、线上格式与认领的档都不变。RFC-0024 去掉 Go 的 `go.mod` 钉规范模块的要求，Go 的消费方改为从 submodule 读向量；`v1.6.0` 及更早的标签照旧可以取用（ADR-0404）。
 
