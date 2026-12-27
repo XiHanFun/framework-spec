@@ -1,10 +1,10 @@
-# 一致性：向量与运行器
+# 一致性：档表、向量与黑盒核对
 
-Go 包 `github.com/xihanfun/framework-spec/conformance`，属于仓库根的模块 `github.com/xihanfun/framework-spec`（ADR-0372）。
+这个目录只有数据与说明，各语言自己读 JSON、自己测；`v1.6.0` 及更早的标签里还有 Go 写的一致性模块与黑盒运行器，之后不再提供（ADR-0404）。
 
 ## 一致性档（`profiles.json`）
 
-规范性内容按档划分（RFC-0024）：每个档列出规范文件、必须回放的向量与必须通过的运行器子命令，实现认领若干档、只对认领的档负责。Go 经 `conformance.Profiles()` 读取，`RequiredVectors(档…)` 给出认领这些档必须回放的向量；其他语言读 `spec/conformance/profiles.json`。每个向量文件至少属于一个档（本模块的测试核对），每个规范文件至少属于一个档、RFC 状态行写的档与档表一致（`tools/speccheck` 核对）。
+规范性内容按档划分（RFC-0024）：每个档列出规范文件、必须回放的向量与必须通过的黑盒核对，实现认领若干档、只对认领的档负责。各实现读 `spec/conformance/profiles.json`，认领的档的 `vectors` 合起来就是必须回放的向量。每个规范文件与每个向量文件至少属于一个档，向量的文件名（不带目录）不重复，RFC 状态行写的档与档表一致：XiHan.Framework 的架构测试 `SpecProfileTests` 核对。
 
 ## 向量（`vectors/`）
 
@@ -27,7 +27,7 @@ Go 包 `github.com/xihanfun/framework-spec/conformance`，属于仓库根的模�
 | `plugin/host-addresses.json` | 宿主回调端点列表 `XIHAN_PLUGIN_HOST_ADDRESS` 的合法与非法写法，以及按插件支持的 network 选第一个可用项 | `plugin/handshake.md` §4 |
 | `plugin/deadlines.json` | 截止时间文本的严格读法（UTC 时刻，纳秒精度；`InvocationMetadata.deadline` 与 `xihan-deadline` 头共用）、与 gRPC 截止时间取较早者、按 .NET `O` 格式写出 | RFC-0003 规则 8、`plugin/invocation.md` §2 |
 | `plugin/envelope-times.json` | 插件协议信封的 `time`：宿主读插件写来的文本（合文法的读成 UTC 时刻，空串为没有，各语言常见的不合文法的写法必须拒绝、那一项不发布）与宿主写给插件的文本（UTC、七位小数、`+00:00`），SDK 读宿主写来的文本同样回放 `valid` 与 `invalid`（`written` 是宿主的写法，不是 SDK 的），期望值由 .NET 算出 | `plugin/invocation.md` §4，RFC-0009「信封」第 3 条，RFC-0003 规则 8 |
-| `plugin/sdk-envelope-times.json` | SDK 一侧的信封 `time`，按纳秒、100 纳秒、微秒与毫秒四种时间类型精度各给期望值：作者给的时刻写给宿主的文本（换算成 UTC、以 `Z` 结尾、小数去掉末尾的 0，截断、整秒、偏移的换算与跨日、0001 年与 9999 年的边界）、宿主写来的文本读出的时刻（截断不进位、纪元之前、小写的 `t` 与 `z`）、`envelope-times.json` 之外必须读不出的文本；期望值由一致性模块的规则算出，100 纳秒一列另由 .NET 核对 | `plugin/invocation.md` §4「SDK 读宿主写来的」「SDK 写给宿主的」 |
+| `plugin/sdk-envelope-times.json` | SDK 一侧的信封 `time`，按纳秒、100 纳秒、微秒与毫秒四种时间类型精度各给期望值：作者给的时刻写给宿主的文本（换算成 UTC、以 `Z` 结尾、小数去掉末尾的 0，截断、整秒、偏移的换算与跨日、0001 年与 9999 年的边界）、宿主写来的文本读出的时刻（截断不进位、纪元之前、小写的 `t` 与 `z`）、`envelope-times.json` 之外必须读不出的文本；期望值由 `v1.6.0` 及更早的标签里的 Go 一致性模块算出，100 纳秒一列另由 .NET 核对 | `plugin/invocation.md` §4「SDK 读宿主写来的」「SDK 写给宿主的」 |
 | `plugin/plugin-messages.json` | SDK 运行时与宿主共用的插件消息键：错误码、参数（即 `details` 的成员）、en-US 模板与固定的 `reason` 文本 | `plugin/invocation.md` §8 |
 | `plugin/callback-status.json` | 插件一侧回调失败的映射：RPC、gRPC 状态与调用上下文是否已取消，到错误码、消息键与 `details` | `plugin/invocation.md` §5 |
 | `plugin/error-reading.json` | 读入对方写来的 `Error`：错误码与消息键不合文法、`details` 不合法或溢出、`inner`、`ok` 为假却没有错误 | `plugin/invocation.md` §3 |
@@ -90,34 +90,13 @@ Go 包 `github.com/xihanfun/framework-spec/conformance`，属于仓库根的模�
 | `security/webauthn.json` | WebAuthn 注册与认证的样例响应、存储的凭据与期望结果（成功的凭据与签名计数，失败的错误码与 `reason`） | RFC-0008「WebAuthn」 |
 | `provider/caching-distributed.json` | `caching.distributed@1` 远程 Provider 的操作 ID（含批量）、请求 / 响应样例、非法键与选项 | `provider/caching-distributed.md` |
 
-各语言 SDK 的单元测试直接读取这些文件。Go 里 `go get github.com/xihanfun/framework-spec@<标签>` 后经内嵌文件系统 `conformance.Vectors` 或类型化入口（`conformance.HandshakeLines()` 等）读取，不需要 submodule。`conformance.TypedVectors()` 给出向量文件表：每个向量文件一项，带它的类型化读取；`xihan-conformance vectors` 照这张表逐个解析，本模块的测试核对表与内嵌的文件一一对应。
+各实现的单元测试从 submodule 里直接读取这些文件，JSON 对应的类型由各语言自己定义。每个文件顶部的 `$comment` 写着字段的含义、规范出处与期望值的来源。
 
-含孤立代理项的标识写不进 JSON 字符串：转义出的孤立代理项，System.Text.Json 读到即抛出，Go 的 `encoding/json` 换成 U+FFFD，Python 原样保留。`blob-keys.json`、`download-file-names.json` 与 `cache-keys.json` 里这样的用例不写原文，以 `utf16` 列出 UTF-16 码元（四位十六进制），也不标 `utf8Bytes`（ADR-0316）；`resource-names.json` 同样写法，`baggage-keys.json` 的这类值放在 `values` 的 `acceptableUtf16` 与 `unacceptableUtf16` 里（ADR-0321）。各实现按码元组出本语言的字符串：UTF-16 的语言直接组成；以字节表示字符串的语言按 WTF-8 编成字节，成对的代理项合成一个字符编成 4 个字节，孤立的代理项各编成 3 个字节 `ED A0 80`–`ED BF BF`；Python 把成对的代理项合成一个码位。Go 用类型化用例的 `Input()`，它经 `conformance.CodeUnits.Text` 组出这样的字节。`blob-keys.json` 的合法键里另有一条以码元写出的成对代理项，与转义写出的那一条是同一个键，用来核对组字符串的写法。`blob-metadata.json` 的值同理（ADR-0322）：含孤立代理项的值不写在 `metadata` 里，改在用例的 `utf16` 里按名列出码元，整组是两处的各项合在一起，Go 用 `BlobMetadataCase.Values()` 取；合法的一侧同样有一条以码元写出的成对代理项。
+含孤立代理项的标识写不进 JSON 字符串：转义出的孤立代理项，System.Text.Json 读到即抛出，Go 的 `encoding/json` 换成 U+FFFD，Python 原样保留。`blob-keys.json`、`download-file-names.json` 与 `cache-keys.json` 里这样的用例不写原文，以 `utf16` 列出 UTF-16 码元（四位十六进制），也不标 `utf8Bytes`（ADR-0316）；`resource-names.json` 同样写法，`baggage-keys.json` 的这类值放在 `values` 的 `acceptableUtf16` 与 `unacceptableUtf16` 里（ADR-0321）。各实现按码元组出本语言的字符串：UTF-16 的语言直接组成；以字节表示字符串的语言按 WTF-8 编成字节，成对的代理项合成一个字符编成 4 个字节，孤立的代理项各编成 3 个字节 `ED A0 80`–`ED BF BF`；Python 把成对的代理项合成一个码位。`blob-keys.json` 的合法键里另有一条以码元写出的成对代理项，与转义写出的那一条是同一个键，用来核对组字符串的写法。`blob-metadata.json` 的值同理（ADR-0322）：含孤立代理项的值不写在 `metadata` 里，改在用例的 `utf16` 里按名列出码元，整组是两处的各项合在一起；合法的一侧同样有一条以码元写出的成对代理项。
 
-## 规则（`rules/`）
+## 黑盒核对
 
-规范文法与判定的 Go 实现，供运行器使用，也供 SDK 作者对照：错误码、操作 ID、主题、Baggage 键与值（`IsBaggageValueAcceptable`，不是合法 UTF-8 的值拒收）、清单 ID、清单的激活事件（`IsActivationEvent`）、能力 ID 与依赖文本、缓存键与键前缀（`IsCacheKey`、`IsCacheKeyPrefix`，长度按 UTF-8 字节计，不是合法 UTF-8 的拒收）、握手行与端点（`ParseHandshakeLine`、`ParseEndpoint`、`IsLoopbackAddress`，空白字符集 `IsWhitespace`）、宿主回调端点列表（`ParseHostAddresses`、`SelectHostEndpoint`、`FormatHostAddresses`）、截止时间（`ParseDeadline`、`FormatDeadline`、`EffectiveDeadline`，HTTP 载体的 `HTTPDeadline` 与 `ParseGRPCTimeout`）、插件协议信封的 `time`（`ReadEnvelopeTime`、`FormatEnvelopeTime`，与截止时间同一条文法；SDK 一侧按时间类型的精度截断与写出的 `TruncateEnvelopeTime`、`FormatSDKEnvelopeTime`）、回调失败的映射（`MapCallbackStatus`、`GRPCStatusName`、`StatusReason`、`CallbackPermission`、`CallbackPhase`）、读入对方写来的 `Error` 与 `Status`（`ReadProtoError`、`ReadProtoStatus`、`ReadDetails`）、写进插件协议的 `Error` 文案的替换（`WriteErrorText` 按字节、`WriteErrorTextUTF16` 按 UTF-16 码元、`WriteErrorTextCodePoints` 按码点）、下发给插件的绑定连同属性（`IsBindingPropertyName`、`BindingPropertyViolation`、`BindingDeclarationViolation`、`DeliverBindings`、`ConfigureRequestSize`、`ConfigureRequestViolation`，上限 `MaxBindingProperties`、`MaxBindingPropertyNameLength`、`MaxBindingPropertyBytes`、`MaxConfigureRequestBytes`，绑定目录的 `MaxBindingFileBytes`、`MaxBindingDirectoryBytes`）、版本协商、生命周期迁移、管道阶段、消息键与模板占位符、Result 与 Error 的线上编码（`CanonicalResult` / `CanonicalError` 给出再写出时的规范形式）、JSON 文本的共同读取检查（`CheckJSONText`，与 .NET 独立实现、回放同一份向量）。每条规则都由向量验证（`rules/rules_test.go`、`rules/messages_test.go`、`rules/plugin_test.go`、`rules/binding_test.go`）；`binding-properties.json` 的 `delivery` 另以生成的协议代码编码出的长度核对 `ConfigureRequestSize`，`reading` 另由生成的协议代码解码核对（字节与 JSON 文本读出同一个请求，只认 `name`、`type`、`value` 的读法跳过 `properties` 后三项不变）；`plugin-messages.json` 另核对模板占位符与参数一致，`callback-status.json` 的 `details` 成员与所用消息键的参数一致。模板的格式化结果由参考实现 .NET 回放 `message-templates.json` 核对，规则包不另实现一份。
-
-子系统档的规则各在一个文件里，由同名的 `rules/*_test.go` 回放对应目录的向量：
-
-| 文件 | 规则 |
-| --- | --- |
-| `rules/messaging.go` | 死信主题（`DeadLetterTopic`）、扩展属性名、保留名与 Baggage 键的对应（`IsEnvelopeExtensionName`、`EnvelopeExtensionReservedNames`、`EnvelopeBaggageMappings`）、实例标识（`IsMessagingInstanceID`）、发件箱的退避与进死信（`OutboxRetryDelay`、`OutboxDeadLettered`）、结构化 JSON 信封的读取（`DecodeCloudEvent`：先过 `CheckJSONText`，`time` 用 `ParseDeadline` 的文法，`dataschema` 读成 `DataSchema`）；主题文法是 `IsTopic` |
-| `rules/multitenancy.go` | 租户 ID（`IsTenantID`）、Tenant 阶段的裁定（`ResolveTenant`）、从租户属性推出分片（`TenantShardFromProperties`） |
-| `rules/objectstorage.go` | 容器名（`IsContainerName`）、对象键、查询前缀与保留前缀（`IsBlobKey`、`IsBlobKeyPrefix`、`IsReservedBlobKey`，长度按 UTF-8 字节计，不是合法 UTF-8 的拒收）、保存的文件名（`IsBlobDownloadFileName`，同样拒收不是合法 UTF-8 的）、自定义元数据（`IsBlobMetadataName`、`IsBlobMetadata`，合计按 UTF-8 字节计）、内容类型（`IsBlobContentType`）、范围读取（`ResolveBlobRange`）、分片编号与完成清单（`IsBlobPartNumber`、`IsBlobPartManifest`）、命名存储实例（`IsBlobStoreName`、`IsBlobStoreProvider`、`SameBlobStoreDefinition`） |
-| `rules/scheduling.go`、`rules/cron.go` | 调度里的名字（`IsJobName`）、重试的等待与取值范围（`JobRetryWait`、`IsJobRetryPolicy`）、事件主题（`SchedulingEventTopics`）；cron 的解析与下一次触发（`ParseCron`、`CronExpression.Next`、`IsCronExpression`，与 .NET 独立实现、回放同一份向量）；计划的文本形式（`rules/jobschedule.go`：`ParseJobSchedule`、`FormatJobSchedule`、`ParseJobInterval`、`FormatJobInterval`、`IsTimeZoneName`、`IsKnownTimeZone`） |
-| `rules/localization.go` | 区域名（`IsLocaleName`、`NormalizeLocaleName`、`LocaleLanguage`）、协商与回退链（`NegotiateLocale`、`LocaleFallbackChain`）、目录的合并与查找（`MergeMessageCatalogs`、`FindMessage`）；消息键与模板在 `rules/messages.go` |
-| `rules/configuration.go` | 密钥名（`IsSecretName`）、远程配置文档的展平（`FlattenJSONConfiguration`、`FlattenPropertiesConfiguration`，JSON 的读取器照收注释与尾逗号，与 .NET 独立实现）与 Nacos 的内容版本（`ConfigurationContentVersion`） |
-| `rules/persistence.go` | 索引名（`IndexColumnAbbreviation`、`IndexName`、`IsExplicitIndexName`）、雪花标识（`ComposeSnowflakeID`、`ParseSnowflakeID`、`SnowflakeTime`、`SnowflakeWorkerLockResource`） |
-| `rules/auditing.go` | 排除列表（`IsAuditExclusion`、`AuditExcludes`）、事件的选择与结果（`SelectAuditEvent`）、主体与租户的归属（`AuditAttribution`） |
-| `rules/workflow.go` | 工作流里的名字（`IsWorkflowName`、`IsWorkflowElementID`、`IsActivityType`）、状态的次序（`WorkflowDefinitionStatuses`、`WorkflowInstanceStatuses`）、关键字的折叠与匹配（`NormalizeWorkflowKeyword`、`FoldWorkflowKeyword`、`WorkflowKeywordMatches`）、逐个码位的简单大小写映射（`LowerWorkflowText`、`UpperWorkflowText`，关键字的折叠与表达式的 `upper` / `lower` 共用，实参是字面量的 `upper` / `lower` 用例由它回放）、事件主题（`WorkflowEventTopics`）；表达式只有不必求值就能判的部分：上限与长度的算法（`MaxWorkflowExpressionLength`、`MaxWorkflowExpressionWork`、`WorkflowExpressionStepWork` 等、`WorkflowExpressionLength`）、错误里带出的文本（`EchoWorkflowExpression`）、数字与时间的规范文本（`IsWorkflowNumberText`、`IsWorkflowTimeText`）、消息键与内置函数的名单（`WorkflowExpressionSyntaxErrors`、`WorkflowExpressionEvaluationErrors`、`WorkflowExpressionFunctions`）——表达式的求值由参考实现 .NET 回放五个 `expression-*.json` 核对，规则包不另实现一个求值器 |
-| `rules/observability.go`、`rules/hostlinux.go` | 运行信息的使用率与速率（`HostCPUUsage`、`HostProcessCPUUsage`、`HostRate`、`HostUsage`）与采样间隔的范围（`IsHostSampleInterval`）；Linux 上各项的取法（`LinuxCPUTimes`、`LinuxMemory`、`LinuxUptime`、`LinuxBlockDeviceMounts`、`LinuxProcessor`、`LinuxGPUs`，与 .NET 独立实现、回放同一份向量） |
-| `rules/security.go` | 统一资源名（`IsResourceName`，ID 段的空白用 `IsWhitespace`，不是合法 UTF-8 的拒收） |
-| `rules/ai.go` | AI 的名字（`IsAIName`）、工具名的文法（`IsAIToolName`）、操作工具名与描述键（`AIToolName`、`AIToolDescriptionKey`）、固定窗口分块（`ChunkFixedWindow`）、记录 ID 与默认集合（`KnowledgeRecordID`、`DefaultKnowledgeCollection`）、默认 Provider 名（`DefaultAIProviders`）、提示词模板的渲染（`RenderAIPrompt`） |
-
-## 黑盒运行器（`cmd/xihan-conformance`）
-
-以宿主身份启动任意语言写的进程外插件，按 `plugin/handshake.md`、`lifecycle.md`、`invocation.md` 核对：
+以宿主身份启动任意语言写的进程外插件，按 `plugin/handshake.md`、`lifecycle.md`、`invocation.md` 逐个用例核对。用例表是档表里 `"runner": ["plugin"]` 所指的内容，与用什么工具核对无关：
 
 | 用例 | 核对内容 |
 | --- | --- |
@@ -137,33 +116,13 @@ Go 包 `github.com/xihanfun/framework-spec/conformance`，属于仓库根的模�
 | `stop-early` | 握手后直接 `Stop`（`grace_seconds` 为 0）应答 `ok`，进程在 5 秒内以退出码 0 退出（`lifecycle.md` §7.5） |
 | `stdin` | 关闭 stdin 后进程自行退出 |
 
-每个用例单独启动一次插件进程；运行器调用插件时每次都带会话令牌，`details` 按 JSON 值比较。运行器给插件的 `XIHAN_PLUGIN_HOST_ADDRESS` 与 .NET 宿主一样是两项的列表、回环 TCP 在最后（Windows 上是 `npipe \\.\pipe\xihan-conformance-<随机>;tcp 127.0.0.1:<端口>`，其他系统是 `unix <临时目录>/xihan-conformance-<随机>/host.sock;tcp 127.0.0.1:<端口>`），每个用例都考到插件解析列表；两项都没人监听：运行器不提供宿主回调服务，回调的令牌、权限、本地核对与状态映射由宿主与 SDK 实现的测试覆盖（回放 `callback-status.json`），读入对方写来的错误同样由实现回放 `error-reading.json`。
+每个用例单独启动一次插件进程，每一步都有截止时间；调用插件时每次都带会话令牌，`details` 按 JSON 值比较。给插件的 `XIHAN_PLUGIN_HOST_ADDRESS` 是两项的列表、回环 TCP 在最后（Windows 上是 `npipe <管道>;tcp 127.0.0.1:<端口>`，其他系统是 `unix <套接字>;tcp 127.0.0.1:<端口>`），每个用例都考到插件解析列表；两项都没人监听：核对时不提供宿主回调服务，回调的令牌、权限、本地核对与状态映射由宿主与 SDK 实现的测试覆盖（回放 `callback-status.json`），读入对方写来的错误同样由实现回放 `error-reading.json`。
+
+参考实现的命令 `xihan plugin verify` 做的就是这些用例（XiHan.Framework 的 ADR-0403），六个 SDK 的 CI 都用它。它是 NuGet 上的 .NET 工具，要 .NET SDK：
 
 ```bash
-go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@<标签>
-xihan-conformance plugin --dir ./bin/echo --exclude echoes.crash --sample 'echoes.create={"text":"hi"}' --envelopes events.list
-xihan-conformance plugin --dir ./bin/echo --json
-xihan-conformance vectors
+dotnet tool install --global XiHan.Framework.Cli
+xihan plugin verify --dir ./bin/echo --exclude echoes.crash --sample 'echoes.create={"text":"hi"}' --envelopes events.list
 ```
 
-| 选项 | 含义 |
-| --- | --- |
-| `--dir` | 插件目录（含 `xihan.manifest.json` 与 `entry` 指向的可执行文件） |
-| `--timeout` | 每一步的截止时间，默认 `15s` |
-| `--config` | `Configure` 下发的配置节 JSON，默认 `{}` |
-| `--sample op=json` | 某个操作的请求样例；没有的操作用 `{}` |
-| `--exclude op` | 不调用的操作（如会故意崩溃的操作） |
-| `--envelopes op` | 回显交给作者的信封的操作（载荷的形态见 `plugin/invocation.md` §7），用例 `event-envelope` 用它；不给时那个用例跳过 |
-| `--case name` | 只跑指定用例，可重复 |
-| `--json` | 结果输出为 JSON |
-| `--quiet` | 不转发插件的 stderr |
-
-退出码：`0` 全部通过（含跳过），`1` 有用例失败，`2` 参数或目录错误。
-
-`xihan-conformance version` 打印运行器的版本，握手时作为宿主 SDK 版本上报的也是它（`plugin.Version`）：取自构建信息里本模块的版本，不带前缀 `v`，`go install …@<版本>` 装的就是那个版本；在仓库里直接构建或测试时取不到，是 `devel`。
-
-作为库使用：`plugin.Run(ctx, plugin.Options{Directory: dir})` 返回每个用例的 `Result`；测试 `TestAgainstAPluginDirectory` 在设置了 `XIHAN_CONFORMANCE_PLUGIN_DIR`（和可选的 `XIHAN_CONFORMANCE_EXCLUDE`、`XIHAN_CONFORMANCE_ENVELOPES`）时对该目录跑全部用例。运行器自己的测试（`plugin/fake_test.go`）让测试程序扮演插件：合规的假插件必须通过全部用例，按以前各 SDK 的做法应答的假插件必须在新用例上失败。
-
-## 生成代码
-
-`internal/pluginv1` 由仓库根的 `buf generate` 从 `plugin/plugin.proto` 生成并提交；改协议后重新生成，CI 核对生成物与源一致。
+选项、输出与退出码见[文档站](https://framework.docs.xihanfun.com/packages/cli#plugin-verify)。.NET 写的插件也可以继承同一份逻辑的 xUnit 套件 `XiHan.Framework.Plugins.Conformance`。

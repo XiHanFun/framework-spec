@@ -15,7 +15,7 @@ Sequence  = 三位数字，域内唯一，一经发布不复用
 2. 错误码进入 `Error.Code`，HTTP 适配器把它放进 RFC 9457 Problem Details 的 `type` 或扩展字段，gRPC 放进 trailing metadata，插件协议放进 `Status.error.code`（`spec/plugin/plugin.proto`）。
 3. 消息面向人，错误码面向程序；客户端只应依赖错误码。
 4. 文案不写在代码里：错误携带消息键（`<领域>Messages` 常量）与参数（`Error.Details`），文案在所属包的 `Localization/<区域>.json`（10 种区域各一个文件，RFC-0010）；一个错误码可以对应多个消息键。
-5. 规范正文、向量与协议文件里出现的框架错误码（错误码域在术语表里）必须在「已登记」或「已撤销」里；撤销的序号不复用，也不再出现在「已登记」里。规范仓库的 `tools/speccheck` 在 CI 里核对这一条（ADR-0242）。
+5. 规范正文、向量与协议文件里出现的框架错误码（错误码域在术语表里）必须在「已登记」或「已撤销」里；撤销的序号不复用，也不再出现在「已登记」里。XiHan.Framework 的架构测试核对这一条（ADR-0242、ADR-0404）。
 
 ## 已登记的框架错误码
 

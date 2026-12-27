@@ -13,7 +13,7 @@ description: 根据 XiHan Spec 当前暂存区生成一行提交信息时使用�
 
 scope：
 
-- `spec`：规范正文、Schema、协议、向量、规则包、运行器、`tools/speccheck` 与 `CHANGELOG.md` 的改动，近来的提交都用它。
+- `spec`：规范正文、Schema、协议、向量、档表与 `CHANGELOG.md` 的改动，近来的提交都用它。
 - 术语表领域词小写（`persistence`、`security`、`caching` …）：只涉及一个子系统 RFC 时可用。
 - `docs`：README、AGENTS.md 与仓库技能；`build`、`ci`：工程配置与工作流。
 

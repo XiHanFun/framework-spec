@@ -1,6 +1,6 @@
 ---
 name: xihan-spec-testing-release
-description: 在 XiHan Spec 仓库跑门禁、核对协议生成物、构建运行器、提交前验证或排查 CI 失败时使用，适用于 buf、gofmt、go vet、go test 与 tools/speccheck；向量与运行器怎么写用 conformance，打规范标签用 version-release。
+description: 在 XiHan Spec 仓库跑门禁、提交前验证或排查 CI 失败时使用，适用于 buf 的协议检查，以及用 XiHan.Framework 的架构测试核对登记表、档表、Schema 与向量；向量怎么写用 conformance，打规范标签用 version-release。
 ---
 
 # XiHan Spec 门禁与验证
@@ -9,25 +9,24 @@ description: 在 XiHan Spec 仓库跑门禁、核对协议生成物、构建运�
 
 ## 标准验证
 
-在仓库根执行，先跑受影响包的测试，结果出来并通过后再跑后面的门禁：
+动了 `plugin/plugin.proto` 时，在仓库根执行：
 
 ```bash
-(cd conformance && go test -race ./rules)   # 受影响的包，一次一个：. 、./rules、./plugin
-(cd tools/speccheck && go test .)           # 动了规范文件、登记表、Schema 或档表时
 buf lint
 buf format --diff --exit-code
-buf generate && test -z "$(git status --porcelain -- conformance/internal)"
-(cd conformance && test -z "$(gofmt -l .)" && go vet ./... && GOOS=windows go vet ./...)
-(cd tools/speccheck && test -z "$(gofmt -l .)" && go vet ./...)
-(cd conformance && go build -o bin/xihan-conformance ./cmd/xihan-conformance && bin/xihan-conformance vectors)
+buf breaking --against ".git#branch=origin/dev"
 ```
 
-改了协议还要跑破坏性变更检查：`buf breaking --against ".git#branch=origin/dev"`。
+动了登记表、档表、RFC 状态行、Schema、向量或规范正文里的错误码时，在 XiHan.Framework 的检出里把 `framework/spec` 指到这个提交，再跑架构测试：
 
-- 只跑受影响的包（`go test ./rules`、`go test ./plugin -run <用例>`），跑完一个再跑下一个；绝对禁止全量单测（`go test ./...`），全部测试只由 CI 跑（见 `AGENTS.md`「分开跑，禁止全量」）。
-- 本机没有 C 编译器时 `-race` 跑不起来（需要 cgo），去掉 `-race` 跑，并说明竞态检查交给 CI。
-- 生成物 `conformance/internal/pluginv1` 与 `plugin/plugin.proto` 不一致时重新 `buf generate` 并提交，不手改。
-- 不删测试、不删向量用例、不改 CI 门槛制造通过；失败时保留输出作为证据。
-- 改运行器或插件协议时，另用真实插件在 Windows 与 Linux 上跑全部用例（见 conformance 技能）。
+```bash
+git -C framework/spec fetch <本仓库的本地克隆> dev
+git -C framework/spec checkout --detach FETCH_HEAD
+pwsh -File framework/scripts/Test-Project.ps1 Architecture
+```
+
+- 改了向量的用例或期望值，再跑回放它的那个测试项目。一次一个项目，绝对禁止全量单测（见 `AGENTS.md`「核对」）。
+- 核对完不提交指针时，把 `framework/spec` 放回原来的提交。
+- 不删向量用例、不改 CI 门槛制造通过；失败时保留输出作为证据。
 
 推送、打标签与触发工作流会改变外部状态，只在用户明确要求时执行；推送后用 `gh run list --branch <分支>` 与 `gh run view <id>` 核对 CI。

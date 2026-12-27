@@ -110,7 +110,7 @@ XiHan 读取的 JSON 文本（Result 与 Error 的线上编码、操作载荷、
 - 读进来的第三方或应用自己的文本，按宽松的 UTF-8 解码：`xihan pack` 嵌进 ConfigMap 的文件、`xihan migrate` 读写的源码、工作流 `Http` 活动的应答正文、Nacos 的配置内容。读入一侧的严格只到上面「JSON 文本」与「以字节收到、要先解码成字符串再解析的」所列。
 - 插件协议里 `Error` 的文案（`text`，内部错误的也一样；2026-11-27 写明，ADR-0339）：它是自由文本，不按上面的规则拒绝写出，也不照写出器的缺省（各语言的 protobuf 库有的照写非法的 UTF-8、有的抛出、有的写成 `?`），统一把编不成合法 UTF-8 的部分按 Unicode 的「最大子部分」换成 U+FFFD 写出，其余字段照写，规则见 `plugin/invocation.md` §3「写出 `Error` 的文案」。
 
-向量 `conformance/vectors/primitives/json-text.json`；Go 一致性模块的 `rules.CheckJSONText` 是同一检查的独立实现，.NET 的是内核的 `JsonText.FindProblem`（`XiHan.Framework.Kernel.Json`，内核之外读这类文本的包也用它，ADR-0283；2026-11-25 修订，ADR-0291，原名 `JsonText.Check`）：通过时返回无值的 `Maybe`，否则是第一个问题 `JsonTextProblem { Kind, Path }`。`Kind` 把上面所说的语法错误按出处分成 `Syntax`（RFC 8259 的文法，含 BOM、原始的控制字符与 RFC 8259 之外的转义）、`NestingTooDeep`、`InvalidUtf8` 与 `LoneSurrogate`，重复成员是 `DuplicateMember`，几种语法错误之间按在文本里出现的先后报第一处。这是 .NET 的诊断信息，规则与报告的位置仍照上面几条。以前各语言的解析器对这些输入各有取舍：Go 与 JavaScript 接受孤立的代理项，Python 接受很深的嵌套，System.Text.Json 不查未知成员里的重复成员。
+向量 `conformance/vectors/primitives/json-text.json`；各实现自己写这份检查、回放同一份向量，.NET 的是内核的 `JsonText.FindProblem`（`XiHan.Framework.Kernel.Json`，内核之外读这类文本的包也用它，ADR-0283；2026-11-25 修订，ADR-0291，原名 `JsonText.Check`）：通过时返回无值的 `Maybe`，否则是第一个问题 `JsonTextProblem { Kind, Path }`。`Kind` 把上面所说的语法错误按出处分成 `Syntax`（RFC 8259 的文法，含 BOM、原始的控制字符与 RFC 8259 之外的转义）、`NestingTooDeep`、`InvalidUtf8` 与 `LoneSurrogate`，重复成员是 `DuplicateMember`，几种语法错误之间按在文本里出现的先后报第一处。这是 .NET 的诊断信息，规则与报告的位置仍照上面几条。以前各语言的解析器对这些输入各有取舍：Go 与 JavaScript 接受孤立的代理项，Python 接受很深的嵌套，System.Text.Json 不查未知成员里的重复成员。
 
 ### 文法的匹配
 

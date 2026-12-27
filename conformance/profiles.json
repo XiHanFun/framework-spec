@@ -1,5 +1,5 @@
 {
-  "$comment": "一致性档（RFC-0024）：规范性内容按档划分，实现认领其中若干档，只对认领的档负责。documents 是该档的规范文件（相对规范仓库根），vectors 是必须回放的向量（相对 conformance/vectors），runner 是必须通过的黑盒运行器子命令。一个文件可以属于多个档；每个规范文件与向量文件至少属于一个档。core 是所有实现都要认领的档。",
+  "$comment": "一致性档（RFC-0024）：规范性内容按档划分，实现认领其中若干档，只对认领的档负责。documents 是该档的规范文件（相对规范仓库根），vectors 是必须回放的向量（相对 conformance/vectors），runner 是必须通过的黑盒核对：plugin 指 conformance/README.md「黑盒核对」的全部用例。一个文件可以属于多个档；每个规范文件与向量文件至少属于一个档。core 是所有实现都要认领的档。",
   "profiles": [
     {
       "id": "core",

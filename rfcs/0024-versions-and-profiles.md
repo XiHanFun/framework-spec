@@ -1,6 +1,6 @@
 # RFC-0024 规范的版本与一致性档
 
-> 状态：已采纳（2026-11-24 修订：新增「规范用语」，定义见 `conventions/normative-language.md`；2026-12-03 修订：打包依赖服务的镜像升级算 MINOR；同日再修订：随镜像升级而改变的健康检查与依赖服务自身的环境变量同样算 MINOR） | 日期：2026-11-19 | 对应 ADR：0242（门禁补漏）、0243、0276（规范用语）、0373（依赖服务镜像）、0374（随镜像改变的健康检查与环境变量） | 一致性档：`core`
+> 状态：已采纳（2026-11-24 修订：新增「规范用语」，定义见 `conventions/normative-language.md`；2026-12-03 修订：打包依赖服务的镜像升级算 MINOR；同日再修订：随镜像升级而改变的健康检查与依赖服务自身的环境变量同样算 MINOR；2026-12-27 修订：规范仓库不再有代码，去掉 Go 一致性模块的版本与钉法，黑盒核对改由 `xihan plugin verify` 做） | 日期：2026-11-19 | 对应 ADR：0242（门禁补漏）、0243、0276（规范用语）、0373（依赖服务镜像）、0374（随镜像改变的健康检查与环境变量）、0404（规范仓库去掉 Go 代码） | 一致性档：`core`
 
 ## 摘要
 
@@ -14,11 +14,11 @@
 
 ## 版本
 
-1. **版本号**是 `MAJOR.MINOR.PATCH`，每个版本在 `main` 上只打一个标签 `vX.Y.Z`。Go 的一致性模块是仓库根的模块 `github.com/xihanfun/framework-spec`（包在 `conformance/` 下），随同一个标签发布（`v1.0.1` 起；之前它是子目录模块 `github.com/xihanfun/framework-spec/conformance`，另打 `conformance/vX.Y.Z`，ADR-0372）。
+1. **版本号**是 `MAJOR.MINOR.PATCH`，每个版本在 `main` 上只打一个标签 `vX.Y.Z`。规范仓库只有文档、JSON 与 proto，没有随标签发布的代码包（2026-12-27 修订，ADR-0404；以前仓库里有 Go 的一致性模块与黑盒运行器，`v1.6.0` 及更早的标签仍可按 ADR-0372 的写法取用）。
 2. **大版本与线上的数字一致**：MAJOR 等于 `FrameworkInfo.SpecVersion`，也等于清单 `primitives` 所依赖的原语层大版本和 Schema `$id` 里的 `v1`。只有 `v2` 会改这些数字，那时与 `v1` 并存（RFC-0001「冻结」）。
 3. **三级的界定**：
-   - **PATCH**：不改任何规范性内容。包括措辞、示例、理由、非规范性文档，以及工具（运行器、`tools/speccheck`）的缺陷修复，前提是不改任何期望值。
-   - **MINOR**：只增，以及把以前不作规定的行为写死。新增的形式有：新 RFC 与新章节、可选字段与可选操作、新档、新向量文件或新用例、运行器新用例。实现之间有分歧而规范没写的地方，选定一种写法也算 MINOR。约束有两条：
+   - **PATCH**：不改任何规范性内容。包括措辞、示例、理由、非规范性文档，以及不进入实现之间、对端之间的互通的仓库工程改动，前提是不改任何期望值。
+   - **MINOR**：只增，以及把以前不作规定的行为写死。新增的形式有：新 RFC 与新章节、可选字段与可选操作、新档、新向量文件或新用例、黑盒核对的新用例。实现之间有分歧而规范没写的地方，选定一种写法也算 MINOR。约束有两条：
      - 写死不得让两个对端的互通失败：一边按同一大版本里较早的 MINOR 实现，另一边按新的 MINOR 实现。
      - 读取一侧对较早 MINOR 可能写出的形式要么照收，要么这次修订算 MAJOR。宿主必须容忍同一大版本里任一 MINOR 的插件。
    - **MAJOR**：改已经写明的行为、删除内容、线上不兼容。新的协议版本（如 `xihan.plugin.v2`）与旧版本并存时算 MINOR：宿主同时声明两个版本，由握手协商选定。去掉对旧版本的支持才算 MAJOR。
@@ -30,12 +30,12 @@
 ## 实现钉规范
 
 1. 日常分支可以指向规范已推送的任意提交（`dev` 或 `main`），即先改规范、再改实现。
-2. 实现发预发布或正式版时，规范 submodule 必须正好在某个规范标签上；Go 的 `go.mod` 必须以同一个标签的版本依赖规范模块 `github.com/xihanfun/framework-spec`，不能是伪版本。正式版只能钉规范的正式版标签（不带预发布后缀），预发布可以钉 rc 标签。各实现的发布工作流核对这一条。
+2. 实现发预发布或正式版时，规范 submodule 必须正好在某个规范标签上（2026-12-27 修订，ADR-0404；以前另要求 Go 的 `go.mod` 以同一个标签依赖规范模块，这个模块已经没有了）。正式版只能钉规范的正式版标签（不带预发布后缀），预发布可以钉 rc 标签。各实现的发布工作流核对这一条。
 3. 实现在 README 的「状态」一节写明三件事：钉的规范版本、认领的档、缺口。缺口指认领的档里没有回放的向量，逐条写理由。
 
 ## 一致性档
 
-1. **档表** `conformance/profiles.json` 是唯一事实源。每个档列出规范文件、必须回放的向量与必须通过的运行器子命令。一个文件可以属于多个档；每个规范文件、每个向量文件都至少属于一个档。RFC 的状态行写明所属的档，与档表一致；`tools/speccheck` 与 conformance 模块的测试核对这两条。
+1. **档表** `conformance/profiles.json` 是唯一事实源。每个档列出规范文件、必须回放的向量与必须通过的黑盒核对：`runner` 里的 `plugin` 指 `conformance/README.md`「黑盒核对」的全部用例。一个文件可以属于多个档；每个规范文件、每个向量文件都至少属于一个档。RFC 的状态行写明所属的档，与档表一致；XiHan.Framework 的架构测试 `SpecProfileTests` 核对这两条。
 2. **档名**：
    - `core`：所有实现都认领。
    - **角色档**：`plugin`（用本实现写进程外插件）；`host`（宿主：能力求解、进程外插件宿主、协议映射、应用清单与打包、版本迁移）；`wasm`（Wasm ABI，Experimental）。
@@ -43,14 +43,14 @@
    - **远程 Provider 档**：`provider:<操作集>`，如 `provider:caching.distributed@1`。提供操作集的插件与宿主一侧的适配器都认领它，各自回放与本角色有关的部分。
 3. 一个 RFC 的内容分属几个档时按章节归属，状态行列出全部所属的档。例如 RFC-0002 的读写属于 `core`，能力求解属于 `host`；RFC-0010 的模板与消息键属于 `core`，目录、区域协商与 Provider 属于 `localization`。
 4. 新增档、把文件或向量加进已有的档都是 MINOR；把向量移出档是 MAJOR。
-5. **读取档表**：Go 经 `conformance.Profiles()` 读内嵌的档表，`RequiredVectors(档…)` 给出认领这些档必须回放的向量。其他语言读 `spec/conformance/profiles.json`。
+5. **读取档表**：各实现读 submodule 里的 `spec/conformance/profiles.json`，认领的档的 `vectors` 合起来就是必须回放的向量。
 
 ## 成熟度
 
 | 级别 | 条件 |
 | --- | --- |
 | Reference | XiHan.Framework。认领 `core`、`host`、`wasm`、全部子系统档与它适配的 Provider 档，缺口逐条列出 |
-| Stable | 认领 `core`；认领的每个 `stable` 档的向量都回放并通过；要求的运行器子命令都通过，且没有名单外的跳过；没有缺口；已有钉在规范正式版标签上的发布版 |
+| Stable | 认领 `core`；认领的每个 `stable` 档的向量都回放并通过；要求的黑盒核对都通过，且没有名单外的跳过；没有缺口；已有钉在规范正式版标签上的发布版 |
 | Experimental | 认领 `core`，但有缺口，或还没有钉在规范标签上的发布版 |
 | Community | 在 XiHanFun 之外维护 |
 
@@ -69,7 +69,8 @@
 
 - `FrameworkInfo.SpecVersion` 是大版本 `"1"`。
 - XiHan.Framework 的发布工作流（`release.yml`）核对 `framework/spec` 正好在规范标签上：预览版可以钉 rc 标签，正式版只钉正式版标签。
-- 架构测试 `SpecVectorCoverageTests` 按认领的档核对向量。
+- 架构测试 `SpecVectorCoverageTests` 按认领的档核对向量；`SpecRegistryTests`、`SpecProfileTests` 与 `SpecSchemaTests` 核对规范自身：错误码与能力 ID 的登记表、档表与 RFC 状态行、两份 JSON Schema（ADR-0404）。
+- 黑盒核对是命令 `xihan plugin verify`（`XiHan.Framework.Cli`，ADR-0403）与同一份逻辑的套件 `XiHan.Framework.Plugins.Conformance`。
 
 ## 非目标与未决
 

@@ -21,7 +21,7 @@
 
 </div>
 
-XiHan Spec 定义基础构件、清单、调用上下文、11 段执行管道、操作契约、进程外插件协议 `xihan.plugin.v1`，以及 HTTP、gRPC、MCP、CloudEvents、命令行的协议映射，另有 Wasm 载体、应用清单与打包。附带符合性验证向量和黑盒运行器，.NET 实现和 Go、TypeScript、Rust、Java、Python、PHP 各语言 SDK 都按它验证。参考实现是 .NET 的 [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)，各语言 SDK 见[生态](#生态)。
+XiHan Spec 定义基础构件、清单、调用上下文、11 段执行管道、操作契约、进程外插件协议 `xihan.plugin.v1`，以及 HTTP、gRPC、MCP、CloudEvents、命令行的协议映射，另有 Wasm 载体、应用清单与打包。附带符合性验证向量和进程外插件的黑盒核对用例，.NET 实现和 Go、TypeScript、Rust、Java、Python、PHP 各语言 SDK 都按它验证。参考实现是 .NET 的 [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)，各语言 SDK 见[生态](#生态)。
 
 ## 目录
 
@@ -35,7 +35,7 @@ XiHan Spec 定义基础构件、清单、调用上下文、11 段执行管道、
 | `packaging/` | 规范性：应用清单 `xihan.app.json` 与 `xihan pack` 的产物映射 |
 | `provider/` | 规范性：远程 Provider 的通用规则与各能力的操作集（`caching.distributed`） |
 | `migration/` | 规范性：`xihan migrate` 的通用约定（命令、标记、报告格式）与各来源版本的规则集 |
-| `conformance/` | 一致性档表（`profiles.json`）、向量（`vectors/`）与黑盒运行器（Go 模块，见 [conformance/README.md](./conformance/README.md)） |
+| `conformance/` | 一致性档表（`profiles.json`）、向量（`vectors/`）与黑盒核对的用例表（见 [conformance/README.md](./conformance/README.md)） |
 
 正文里「必须」「不得」「应当」「可以」各有多强的约束力，见 [conventions/normative-language.md](./conventions/normative-language.md)。
 
@@ -49,24 +49,23 @@ git submodule add https://github.com/XiHanFun/framework-spec.git spec
 
 ## 快速开始
 
-安装黑盒运行器，然后核对任意语言写的进程外插件，或校验向量文件本身：
+用参考实现的命令 `xihan plugin verify` 核对任意语言写的进程外插件（NuGet 上的 .NET 工具，要 .NET SDK）：
 
 ```bash
-go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@<标签>
-xihan-conformance plugin --dir <插件目录>
-xihan-conformance vectors
+dotnet tool install --global XiHan.Framework.Cli
+xihan plugin verify --dir <插件目录>
 ```
 
-`<标签>` 换成规范的标签，如 `v1.0.1`。不要写 `@latest`：它会解析到已停用的子目录模块 `github.com/xihanfun/framework-spec/conformance` 的旧版本。
+写另一种语言的实现时，在测试里从 submodule 读 `spec/conformance/profiles.json` 与 `spec/conformance/vectors/`，回放认领的档要求的全部向量。
 
 ## 文档
 
 | 去处 | 内容 |
 | --- | --- |
-| [规范与多语言](https://framework.docs.xihanfun.com/appendix/spec) | 规范性与信息性、一致性档、向量与运行器、引用规范、版本、各语言 SDK、变更流程与 RFC 列表 |
+| [规范与多语言](https://framework.docs.xihanfun.com/appendix/spec) | 规范性与信息性、一致性档、向量与黑盒核对、引用规范、版本、各语言 SDK、变更流程与 RFC 列表 |
 | [进程外插件](https://framework.docs.xihanfun.com/plugins/out-of-process) | 用任意语言写插件并由 .NET 宿主承载 |
 | SDK 文档页：[Go](https://framework.docs.xihanfun.com/sdks/go) · [TypeScript](https://framework.docs.xihanfun.com/sdks/typescript) · [Rust](https://framework.docs.xihanfun.com/sdks/rust) · [Java](https://framework.docs.xihanfun.com/sdks/java) · [Python](https://framework.docs.xihanfun.com/sdks/python) · [PHP](https://framework.docs.xihanfun.com/sdks/php) | 各 SDK 的安装与用法、与宿主共用的行为、语言映射 |
-| [conformance/README.md](./conformance/README.md) | 各向量文件的内容、规则包、运行器的用例与选项 |
+| [conformance/README.md](./conformance/README.md) | 各向量文件的内容与黑盒核对的用例 |
 | [CHANGELOG.md](./CHANGELOG.md) | 规范的改动，每条标明 PATCH、MINOR 或 MAJOR 与 ADR |
 
 ## 状态

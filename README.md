@@ -21,7 +21,7 @@
 
 </div>
 
-XiHan Spec defines primitives, manifests, the invocation context, the 11-stage pipeline, operation contracts, the out-of-process plugin protocol `xihan.plugin.v1` and HTTP/gRPC/MCP/CloudEvents/CLI mappings, along with the Wasm carrier, application manifests and packaging. Conformance vectors and a black-box runner verify the .NET implementation and the Go, TypeScript, Rust, Java, Python and PHP SDKs. The reference implementation is [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework) for .NET; SDKs for other languages are listed under [Ecosystem](#ecosystem).
+XiHan Spec defines primitives, manifests, the invocation context, the 11-stage pipeline, operation contracts, the out-of-process plugin protocol `xihan.plugin.v1` and HTTP/gRPC/MCP/CloudEvents/CLI mappings, along with the Wasm carrier, application manifests and packaging. Conformance vectors and black-box cases for out-of-process plugins verify the .NET implementation and the Go, TypeScript, Rust, Java, Python and PHP SDKs. The reference implementation is [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework) for .NET; SDKs for other languages are listed under [Ecosystem](#ecosystem).
 
 ## Contents
 
@@ -37,7 +37,7 @@ The documents in this repository are written in Chinese.
 | `packaging/` | Normative: application manifest `xihan.app.json` and the artifact mapping of `xihan pack` |
 | `provider/` | Normative: general rules for remote providers and the operation set of each capability (`caching.distributed`) |
 | `migration/` | Normative: general conventions of `xihan migrate` (command, markers, report format) and the rule set for each source version |
-| `conformance/` | Conformance profiles (`profiles.json`), vectors (`vectors/`) and the black-box runner (Go module, see [conformance/README.md](./conformance/README.md)) |
+| `conformance/` | Conformance profiles (`profiles.json`), vectors (`vectors/`) and the table of black-box cases (see [conformance/README.md](./conformance/README.md)) |
 
 How binding the words 必须 (MUST), 不得 (MUST NOT), 应当 (SHOULD) and 可以 (MAY) are in the spec text is defined in [conventions/normative-language.md](./conventions/normative-language.md).
 
@@ -51,15 +51,14 @@ git submodule add https://github.com/XiHanFun/framework-spec.git spec
 
 ## Quick Start
 
-Install the black-box runner, then check an out-of-process plugin written in any language, or validate the vector files themselves:
+Check an out-of-process plugin written in any language with `xihan plugin verify`, a command of the reference implementation (a .NET tool on NuGet, requires the .NET SDK):
 
 ```bash
-go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@<tag>
-xihan-conformance plugin --dir <plugin-dir>
-xihan-conformance vectors
+dotnet tool install --global XiHan.Framework.Cli
+xihan plugin verify --dir <plugin-dir>
 ```
 
-Replace `<tag>` with a spec tag such as `v1.0.1`. Do not use `@latest`: it resolves to an old version of the retired submodule `github.com/xihanfun/framework-spec/conformance`.
+To implement the spec in another language, read `spec/conformance/profiles.json` and `spec/conformance/vectors/` from the submodule in your tests, and replay every vector required by the profiles you claim.
 
 ## Documentation
 
@@ -67,10 +66,10 @@ The documentation site is written in Chinese.
 
 | Where | Content |
 | --- | --- |
-| [Spec and languages](https://framework.docs.xihanfun.com/appendix/spec) | Normative and informative content, conformance profiles, vectors and the runner, consuming the spec, versioning, the SDK of each language, the change process and the RFC list |
+| [Spec and languages](https://framework.docs.xihanfun.com/appendix/spec) | Normative and informative content, conformance profiles, vectors and black-box checks, consuming the spec, versioning, the SDK of each language, the change process and the RFC list |
 | [Out-of-process plugins](https://framework.docs.xihanfun.com/plugins/out-of-process) | Writing a plugin in any language and hosting it in .NET |
 | SDK pages: [Go](https://framework.docs.xihanfun.com/sdks/go) · [TypeScript](https://framework.docs.xihanfun.com/sdks/typescript) · [Rust](https://framework.docs.xihanfun.com/sdks/rust) · [Java](https://framework.docs.xihanfun.com/sdks/java) · [Python](https://framework.docs.xihanfun.com/sdks/python) · [PHP](https://framework.docs.xihanfun.com/sdks/php) | Installing and using each SDK, the behavior it shares with the host, its language mapping |
-| [conformance/README.md](./conformance/README.md) | What each vector file contains, the rules package, the runner's cases and options |
+| [conformance/README.md](./conformance/README.md) | What each vector file contains and the black-box cases |
 | [CHANGELOG.md](./CHANGELOG.md) | Changes to the spec, each marked PATCH, MINOR or MAJOR with its ADR |
 
 ## Status

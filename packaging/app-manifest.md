@@ -43,7 +43,7 @@
 - `scaling.max` 不小于 `scaling.min`。
 - `config.files` 里的 JSON 文件不带有值的凭据键（上表，`CLI_VALIDATION_007`）。
 
-规范仓库的 `tools/speccheck` 为上表的每一行备了 Schema 必须拒绝的例子，也备了这几条 Schema 放行、要靠读取核对的例子。
+XiHan.Framework 的架构测试 `SpecSchemaTests` 为上表的每一行备了 Schema 必须拒绝的例子，也备了这几条 Schema 放行、要靠读取核对的例子。
 
 ## 映射
 

@@ -1,8 +1,5 @@
-# Go 构建产物
+# 旧标签里的黑盒运行器在本地构建出的文件
 /conformance/bin/
-/conformance/dist/
-*.test
-*.out
 
 # 编辑器
 .idea/
