@@ -2,6 +2,10 @@
 
 按 RFC-0024「版本」：PATCH 不改规范性内容；MINOR 只增或写死以前不作规定的行为；MAJOR 改已经写明的行为、删除或线上不兼容。`v1.0.0` 之前的 rc 之间允许任何改动。每条注明对应的 XiHan.Framework ADR。
 
+## 未发布
+
+- MINOR：RFC-0005 增加常用读取（读全、取第一条、有没有、按标识取成字典）与不限条数的查询，增加两项可选能力：按条件更新与清除（`UpdateWhereAsync`、`PurgeWhereAsync`，返回行数，修改时间、并发戳、租户与过滤器条件由 Provider 维护）、锁行读取（`FindForUpdateAsync`、`FindManyForUpdateAsync`）；`conventions/batch-first.md` 写明按条件写入没有逐项结果。以前写的是不提供按条件的更新与删除，由 Provider 专属包按需提供；已有的方法与行为都不变，没有实现的 Provider 报 `PERSISTENCE_UNAVAILABLE_008`，不影响互通（ADR-0406）。
+
 ## v1.6.1（2026-12-27）
 
 - PATCH：规范仓库只留文档、JSON 与 proto，去掉 Go 一致性模块、黑盒运行器 `xihan-conformance` 与 `tools/speccheck`。插件的黑盒核对改用 XiHan.Framework 的命令 `xihan plugin verify`，用例相同；向量与档表留在原处，期望值、线上格式与认领的档都不变。RFC-0024 去掉 Go 的 `go.mod` 钉规范模块的要求，Go 的消费方改为从 submodule 读向量；`v1.6.0` 及更早的标签照旧可以取用（ADR-0404）。

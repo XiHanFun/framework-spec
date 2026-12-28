@@ -1,6 +1,6 @@
 # RFC-0005 领域协议与持久化
 
-> 状态：已采纳（2026-10-23 修订：批量方法；2026-10-27 修订：SqlSugar 多连接落点与分表、查询时间范围提示、领域事件派发；2026-10-27 修订：雪花标识生成器；2026-10-28 修订：可空值类型判空语义；2026-10-28 修订：字符串列长约定；2026-10-28 修订：DateTimeOffset 读取按 Kind 还原 UTC；2026-10-28 修订：InitTables 加列缺省值；2026-11-01 修订：协议字段只由 Provider 写入、并发新增同一标识、内存实现读写复制与提交时校验、雪花标识的启停顺序与调用里的不可用结果；2026-11-01 修订：判空与取反嵌套在与 / 或条件里的翻译；2026-11-01 修订：只读操作开只读工作单元、嵌套调用、查询取出条数超限是校验错误；2026-11-01 修订：索引声明与唯一键重复；2026-11-01 修订：运行时数据源；2026-11-01 修订：库结构读取与实体目录；2026-11-01 修订：只读工作单元里的写入是 500 类缺陷（`PERSISTENCE_UNEXPECTED_001`）、软删除实体的唯一索引是只约束未删除行的部分唯一索引；2026-11-01 修订：实体登记到命名连接、绑定一个连接的工作单元；2026-11-01 修订：库结构表列表的分页越界由读取器返回校验错误；2026-11-01 修订：库结构读取在 MySQL、Oracle、SQL Server 上实测，长度只给字符与二进制类型，Oracle 读数据字典；2026-11-01 修订：EF Core 支持命名连接（绑定连接的工作单元）；2026-11-01 修订：Oracle 11g 与 Oracle 兼容库的读列维持不支持；2026-11-01 修订：EF Core 普通工作单元里取用命名连接上的实体定为不支持；2026-11-01 修订：EF Core 在 SQLite 上把 DateTimeOffset 存成 UTC ticks 整数；2026-11-02 修订：EF Core 在 SQLite 上启动时核对时间列的存储形式；2026-11-02 修订：时间列核对扩到租户分片库，首次绑定时核对，核对通过的记录有上限；2026-11-02 修订：规约里字符串的包含、前缀与后缀按字面匹配；2026-11-02 修订：分片核对不通过时经管道报 500 定为已定；2026-11-02 修订：SqlSugar 的 PostgreSQL 连接固定 standard_conforming_strings = on；2026-11-02 修订：SqlSugar 的兼容库与运行时数据源维持按通配匹配定为已定；2026-11-02 修订：字符串的包含、前缀与后缀在同一个库上大小写规则一致，EF Core 在 SQLite 上一律译成 `LIKE`；2026-11-02 修订：MySQL 上字符串值含反斜杠的内联路径是 SqlSugar 的上游缺陷，待上游修复；2026-11-04 修订：工作单元报告是否已开数据库事务；同日再修订：SqlSugar 读写分离：每个作用域一份连接配置，会写的工作单元读写都走主库，从库权重归一化与周期探测；同日再修订：SqlSugar 命令超时配置；2026-11-12 修订：多租户实体的唯一索引必须含 `TenantId`，标识由服务端生成；2026-11-20 修订：`[EntityIndex]` 可以显式命名，SqlSugar 的 `InitTables` 核对一起建表的实体之间不重名，SqlSugar 在 MySQL 与 Oracle 上以函数索引建部分唯一索引；2026-11-24 修订：管道外的工作单元；同日再修订：一致性向量；2026-11-30 修订：SqlSugar 的 PostgreSQL 连接固定会话时区 UTC；同日再修订：实体过滤器；2026-12-01 修订：SqlSugar 的批量写入与按主键取行按数据库的上限分段；2026-12-04 修订：SqlSugar 特性建的每个连接每个作用域一份配置副本，不论配没配从库；2026-12-19 修订：SqlSugar 分表实体更新与删除前到所在的表加行锁重读） | 日期：2026-10-21 | 对应 ADR：0118、0119、0005、0013、0022、0023、0025、0033、0035、0036、0037、0040、0063、0072、0073、0078、0081、0084、0087、0091、0094、0097、0098、0099、0100、0101、0109、0198、0249、0259、0277（一致性向量）、0364、0367（实体过滤器）、0371（SqlSugar 批量分段）、0384（SqlSugar 作用域配置）、0393（SqlSugar 分表加锁） | 参考实现：`XiHan.Framework.Domain`、`XiHan.Framework.Persistence.Abstractions`、`XiHan.Framework.Persistence.InMemory`、`XiHan.Framework.Persistence.EntityFrameworkCore`、`XiHan.Framework.Persistence.SqlSugar` | 一致性：`XiHan.Framework.Persistence.Conformance`，向量 `conformance/vectors/persistence/` | 一致性档：`persistence`
+> 状态：已采纳（2026-10-23 修订：批量方法；2026-10-27 修订：SqlSugar 多连接落点与分表、查询时间范围提示、领域事件派发；2026-10-27 修订：雪花标识生成器；2026-10-28 修订：可空值类型判空语义；2026-10-28 修订：字符串列长约定；2026-10-28 修订：DateTimeOffset 读取按 Kind 还原 UTC；2026-10-28 修订：InitTables 加列缺省值；2026-11-01 修订：协议字段只由 Provider 写入、并发新增同一标识、内存实现读写复制与提交时校验、雪花标识的启停顺序与调用里的不可用结果；2026-11-01 修订：判空与取反嵌套在与 / 或条件里的翻译；2026-11-01 修订：只读操作开只读工作单元、嵌套调用、查询取出条数超限是校验错误；2026-11-01 修订：索引声明与唯一键重复；2026-11-01 修订：运行时数据源；2026-11-01 修订：库结构读取与实体目录；2026-11-01 修订：只读工作单元里的写入是 500 类缺陷（`PERSISTENCE_UNEXPECTED_001`）、软删除实体的唯一索引是只约束未删除行的部分唯一索引；2026-11-01 修订：实体登记到命名连接、绑定一个连接的工作单元；2026-11-01 修订：库结构表列表的分页越界由读取器返回校验错误；2026-11-01 修订：库结构读取在 MySQL、Oracle、SQL Server 上实测，长度只给字符与二进制类型，Oracle 读数据字典；2026-11-01 修订：EF Core 支持命名连接（绑定连接的工作单元）；2026-11-01 修订：Oracle 11g 与 Oracle 兼容库的读列维持不支持；2026-11-01 修订：EF Core 普通工作单元里取用命名连接上的实体定为不支持；2026-11-01 修订：EF Core 在 SQLite 上把 DateTimeOffset 存成 UTC ticks 整数；2026-11-02 修订：EF Core 在 SQLite 上启动时核对时间列的存储形式；2026-11-02 修订：时间列核对扩到租户分片库，首次绑定时核对，核对通过的记录有上限；2026-11-02 修订：规约里字符串的包含、前缀与后缀按字面匹配；2026-11-02 修订：分片核对不通过时经管道报 500 定为已定；2026-11-02 修订：SqlSugar 的 PostgreSQL 连接固定 standard_conforming_strings = on；2026-11-02 修订：SqlSugar 的兼容库与运行时数据源维持按通配匹配定为已定；2026-11-02 修订：字符串的包含、前缀与后缀在同一个库上大小写规则一致，EF Core 在 SQLite 上一律译成 `LIKE`；2026-11-02 修订：MySQL 上字符串值含反斜杠的内联路径是 SqlSugar 的上游缺陷，待上游修复；2026-11-04 修订：工作单元报告是否已开数据库事务；同日再修订：SqlSugar 读写分离：每个作用域一份连接配置，会写的工作单元读写都走主库，从库权重归一化与周期探测；同日再修订：SqlSugar 命令超时配置；2026-11-12 修订：多租户实体的唯一索引必须含 `TenantId`，标识由服务端生成；2026-11-20 修订：`[EntityIndex]` 可以显式命名，SqlSugar 的 `InitTables` 核对一起建表的实体之间不重名，SqlSugar 在 MySQL 与 Oracle 上以函数索引建部分唯一索引；2026-11-24 修订：管道外的工作单元；同日再修订：一致性向量；2026-11-30 修订：SqlSugar 的 PostgreSQL 连接固定会话时区 UTC；同日再修订：实体过滤器；2026-12-01 修订：SqlSugar 的批量写入与按主键取行按数据库的上限分段；2026-12-04 修订：SqlSugar 特性建的每个连接每个作用域一份配置副本，不论配没配从库；2026-12-19 修订：SqlSugar 分表实体更新与删除前到所在的表加行锁重读；2026-12-28 修订：常用读取与不限条数的查询、按条件更新与清除、锁行读取） | 日期：2026-10-21 | 对应 ADR：0118、0119、0005、0013、0022、0023、0025、0033、0035、0036、0037、0040、0063、0072、0073、0078、0081、0084、0087、0091、0094、0097、0098、0099、0100、0101、0109、0198、0249、0259、0277（一致性向量）、0364、0367（实体过滤器）、0371（SqlSugar 批量分段）、0384（SqlSugar 作用域配置）、0393（SqlSugar 分表加锁）、0406（常用读取、按条件写入与锁行读取） | 参考实现：`XiHan.Framework.Domain`、`XiHan.Framework.Persistence.Abstractions`、`XiHan.Framework.Persistence.InMemory`、`XiHan.Framework.Persistence.EntityFrameworkCore`、`XiHan.Framework.Persistence.SqlSugar` | 一致性：`XiHan.Framework.Persistence.Conformance`，向量 `conformance/vectors/persistence/` | 一致性档：`persistence`
 
 ## 摘要
 
@@ -43,7 +43,7 @@
 
 | 项 | 规则 |
 | --- | --- |
-| 开启时机 | 可写工作单元里第一次写入：仓储的 `AddAsync` / `UpdateAsync` / `RemoveAsync`，或集合非空的 `AddRangeAsync` / `UpdateRangeAsync` / `RemoveRangeAsync`，一经调用即开启，不论这次写入的结果——标识重复、不存在、并发冲突、租户不符的写入也已开启（关系型 Provider 在核对之前开事务，核对的查询在事务里执行）。EF Core 与 SqlSugar 的直接写入入口 `EnsureTransactionAsync` 同样开启；EF Core 提交时保存残余的跟踪变更前也先开启 |
+| 开启时机 | 可写工作单元里第一次写入：仓储的 `AddAsync` / `UpdateAsync` / `RemoveAsync`，或集合非空的 `AddRangeAsync` / `UpdateRangeAsync` / `RemoveRangeAsync`，一经调用即开启，不论这次写入的结果；按条件更新、按条件清除与锁行读取同样一经调用即开启（2026-12-28 写明，ADR-0406）——标识重复、不存在、并发冲突、租户不符的写入也已开启（关系型 Provider 在核对之前开事务，核对的查询在事务里执行）。EF Core 与 SqlSugar 的直接写入入口 `EnsureTransactionAsync` 同样开启；EF Core 提交时保存残余的跟踪变更前也先开启 |
 | 不开启 | 查找、按标识集合查找、查询、计数；空集合的批量方法；只读工作单元里被拒绝的写入与抛出的 `EnsureTransactionAsync`；不经仓储也不经 `EnsureTransactionAsync`、直接对客户端执行的写入（它们不在事务里、各自自动提交，也就不让它变真） |
 | 取值 | `NotStarted` 为假；`Active` 里开启前为假、开启后为真，再写入不重开、仍为真；提交（成功或返回失败）与回滚之后为假，`Committed` / `RolledBack` 恒为假。提交或回滚本身抛出异常时工作单元停在 `Active`，此时的值不作规定，作用域释放时 Provider 回滚未结束的事务 |
 | 只读工作单元 | 恒为假 |
@@ -54,7 +54,7 @@
 ### 只读工作单元
 
 - 只读工作单元不开数据库事务；查找、按标识集合查找、查询与计数照常。
-- 仓储的写入在写入时拒绝、不触后端：`AddAsync` / `UpdateAsync` / `RemoveAsync` 返回 `PERSISTENCE_UNEXPECTED_001`，`AddRangeAsync` / `UpdateRangeAsync` / `RemoveRangeAsync` 逐项都是它（空集合不算写入，仍返回空列表）。拒绝同时把工作单元记为失败：处理器忽略这次失败而返回成功时，提交回滚并返回同一错误，调用以它结束——误写不会被静默忽略，也不会变成未处理异常。
+- 仓储的写入在写入时拒绝、不触后端：`AddAsync` / `UpdateAsync` / `RemoveAsync` 返回 `PERSISTENCE_UNEXPECTED_001`，`AddRangeAsync` / `UpdateRangeAsync` / `RemoveRangeAsync` 逐项都是它（空集合不算写入，仍返回空列表）；`UpdateWhereAsync` / `PurgeWhereAsync` 返回它，锁行读取没有结果可返回、抛出携带它的 `FrameworkException`（2026-12-28 写明，ADR-0406）。拒绝同时把工作单元记为失败：处理器忽略这次失败而返回成功时，提交回滚并返回同一错误，调用以它结束——误写不会被静默忽略，也不会变成未处理异常。
 - Provider 暴露给直接写入的入口——EF Core 与 SqlSugar 工作单元的 `EnsureTransactionAsync`（直接用 `DbContext` 或 SqlSugar 客户端写入之前开启事务）——在只读工作单元里抛出携带 `PERSISTENCE_UNEXPECTED_001` 的 `FrameworkException`，写入不会执行；Transaction 阶段的中间件把它转为同码的结果并回滚，不经 Observe 阶段包成 `KERNEL_UNEXPECTED_001`——错误码直接指出是只读写入，文案按调用方区域本地化。EF Core 提交时另查变更跟踪器：绕过仓储改了跟踪实体而未保存的，同样以 `PERSISTENCE_UNEXPECTED_001` 回滚。不经这两处、直接对客户端执行的写入在 Provider 视野之外，不受守卫，也不在事务里。
 - `PERSISTENCE_UNEXPECTED_001` 是操作实现的缺陷（只读操作写了数据），不是调用方能修正的输入，也不是权限不足或可重试的不可用：HTTP 500、gRPC `Internal`、命令行按 UNEXPECTED 的退出码，与其他服务端缺陷一起进 5xx 告警；熔断计数（RFC-0004 计 UNAVAILABLE / TIMEOUT / UNEXPECTED，按操作 ID，只影响这个有缺陷的操作）。同一服务作用域里再经管道的嵌套调用另以 `PERSISTENCE_VALIDATION_002` 拒绝（见「嵌套调用」），不是这个码。
 - 管道外自己开工作单元的代码由 `UnitOfWorkOptions { TenantId, IsReadOnly, Connection, ReadsPrimary }` 决定（字段都是初始化字段，以后加选项只加字段；工作单元经 `IUnitOfWork.Options` 交出开启时的选项，不再逐个镜像字段，2026-11-11 修订，ADR-0141），`UnitOfWorkOptions.Default` 是无租户、可写、不绑定连接（`Connection` 见「命名连接」，`ReadsPrimary` 见「读写分离」）；框架的单例存储（租户目录与授予的读取、审计查询、租约探测）读取时显式开只读工作单元，其中租户目录与授予读主库，写入（发件箱、审计落库、调度与工作流存储）开可写工作单元，不受操作契约影响。怎样开始与收尾见「管道外的工作单元」。
@@ -98,6 +98,56 @@
 | `AddRangeAsync(entities)` | 逐项同 `AddAsync`，一次写入 | 逐项结果 |
 | `UpdateRangeAsync(entities)` | 逐项同 `UpdateAsync`，一次写入 | 逐项结果 |
 | `RemoveRangeAsync(entities)` | 逐项同 `RemoveAsync`，一次写入 | 逐项结果 |
+| `UpdateWhereAsync(query, update)` | 可选能力。一条语句改掉满足条件的行，返回改到的行数，见「按条件写入」 | `PERSISTENCE_UNEXPECTED_001`、`PERSISTENCE_UNAVAILABLE_008` |
+| `PurgeWhereAsync(query)` | 可选能力。一条语句物理删除满足条件的行，返回删掉的行数，见「按条件写入」 | `PERSISTENCE_UNEXPECTED_001`、`PERSISTENCE_UNAVAILABLE_008` |
+| `FindManyForUpdateAsync(ids)` | 可选能力。锁住行再读，见「锁行读取」 | — |
+
+### 常用读取（2026-12-28 增补，ADR-0406）
+
+由上表的方法拼出，不要求 Provider 另外实现（.NET 是 `IRepository` 的扩展方法）。收条件的也收查询，用来带排序、时间范围与 `IncludeDeleted`。
+
+| 方法 | 语义 |
+| --- | --- |
+| `ListAllAsync(条件)` | 全部匹配的行：以「不限条数」的查询调用一次 `ListAsync`，不翻页。末尾总按标识排，次序稳定。查询自带 `Skip` 或 `Take` 是编程错误（`ArgumentException`） |
+| `FirstAsync(条件)` | 按查询的排序取第一条，没有写排序时按标识；没有匹配的为空 |
+| `AnyAsync(条件)` | 有没有匹配的行，至多取一行，不计数 |
+| `FindMapAsync(ids)` | `FindManyAsync` 的结果按标识做成字典，不存在或不可见的不在里面 |
+| `FirstFailure()` | 逐项结果里的第一个失败，全部成功时为成功；适用于任何返回逐项结果的批量方法 |
+
+### 按条件写入（2026-12-28 增补，ADR-0406；以前写在「不做什么」里，由 Provider 专属包按需提供）
+
+不取出实体，一次调用改掉或删掉满足条件的行。是可选能力（RFC-0001「Provider 契约的演进」；.NET 是 `IConditionalRepository`）：没有实现的 Provider 返回 `PERSISTENCE_UNAVAILABLE_008`，不退回成逐行读写。框架的三个 Provider 都实现。
+
+| 项 | 规则 |
+| --- | --- |
+| 返回值 | 改到或删掉的行数。没有匹配的行是成功、值为 0，是不是冲突由调用方判断 |
+| 范围 | 与 `UpdateAsync` 找行时相同：租户与实体过滤器的条件照加，更新另加「未删除」。不可见的行改不到、删不掉，不另报。`PurgeWhereAsync` 包含已软删除的行 |
+| 必须有条件 | 查询没有过滤条件是编程错误（`ArgumentException`）；带了排序、`Skip` 或 `Take` 也是，更新另加 `IncludeDeleted`。`TimeRange` 照旧只是提示，按时间分表的 Provider 据此选表 |
+| 要改的列 | 逐列给出，值是常量，或由当前行算出的表达式（`Attempts = Attempts + 1`）；表达式里读到的都是改之前的值，数据库做不到时抛出异常，不写出错的值。一列都没给、同一列给了两次、列不可写都是编程错误（`ArgumentException`） |
+| 不能改的列 | 标识、租户、创建时间、修改时间、并发戳、删除标记、删除时间，以及分表字段（`ArgumentException`） |
+| 审计字段 | 同一条语句里写修改时间、换并发戳，这一批行共用一个新戳。之后拿旧数据的 `UpdateAsync` 按 `PERSISTENCE_CONFLICT_001` 返回 |
+| 不算修改的更新 | 选项 `AsModification = false`：不写修改时间、不换并发戳。给下载次数、最近使用时间这类列用，Provider 有差异日志的也不记；这样改的值仍可能被别人的整行更新用旧值盖掉 |
+| 清除 | 物理删除，不看软删除协议。要软删除的先取出再 `RemoveRangeAsync` |
+| 领域事件 | 不产生：没有取出实体，聚合的方法没有执行 |
+| 唯一键 | 撞上唯一索引时数据库的异常原样抛出，不转成 `PERSISTENCE_CONFLICT_003`；工作单元随后只能回滚。改业务键用 `UpdateAsync` |
+| 读己之写 | 对随后的查找与查询可见，此前未保存的写入也在匹配范围内；调用方手里先前取出的实例不变 |
+
+| Provider | 做法 |
+| --- | --- |
+| SqlSugar | 一条 `UPDATE … WHERE` / `DELETE … WHERE`。开了差异日志的实体先锁行取主键，再按主键分段更新或清除：条件里的列被改掉之后，按原条件取不到后值；日志里也正好是写到的那些行。更新时触发一次 `DataExecuting`（`AsModification = false` 时不触发），应用在回调里填的列并进这条语句。分表按表名的次序逐张表各发一条。MySQL 从左到右逐列赋值，读别的列的表达式排在前面写；几列互相读时排不出来，抛出 `NotSupportedException` |
+| EF Core | `ExecuteUpdateAsync` / `ExecuteDeleteAsync`，不经过变更跟踪与 `SaveChanges` 拦截器；执行之前先保存跟踪器里还没有保存的变更，执行之后把这种实体移出跟踪 |
+| 内存实现 | 在工作单元的覆盖层里逐行改或删，提交时与其他写入一样核对 |
+
+### 锁行读取（2026-12-28 增补，ADR-0406）
+
+先锁住行再读，读到的是锁住之后的最新值，到本工作单元结束之前别的工作单元改不了它。用在先读后算、又不能靠并发冲突重试的地方，如发号。可选能力（.NET 是 `ILockingRepository`）：没有实现的 Provider 抛出携带 `PERSISTENCE_UNAVAILABLE_008` 的 `FrameworkException`。
+
+- 单条 `FindForUpdateAsync(id)` 是 `FindManyForUpdateAsync(ids)` 的特例。返回的次序、缺失与重复标识同 `FindManyAsync`；不可见的行视为不存在。
+- 关系型 Provider 一经调用即开启数据库事务（见「是否已开数据库事务」）；空集合不触后端、不开事务。
+- 一批的加锁次序不随入参变：SqlSugar 按标识排序后加锁；EF Core 用一条语句占住一批，次序由数据库的执行计划决定。
+- SQLite 没有行锁，开着写事务时别人本来就写不进来，开启事务后读取即可。
+- EF Core 没有跨数据库的加锁读，对行做一次不改值的更新占住它，再重新读。
+- 内存实现不排队：两个工作单元锁同一行时，后提交的一方以 `PERSISTENCE_CONFLICT_001` 结束。没有并发戳的实体同样看得出：核对的是锁住时的那一行有没有被换掉。
 
 ### 批量（`conventions/batch-first.md`）
 
@@ -110,6 +160,7 @@
 
 ### 查询的取出条数
 
+- 不限条数（2026-12-28 增补，ADR-0406）：查询的 `Unbounded` 为真时取出全部匹配的行，由 `ListAllAsync` 设置，与 `Skip`、`Take` 不能同时用（`ArgumentException`）。它属于修订 2（RFC-0001「Provider 契约的演进」）：不认识它的 Provider 以 `KERNEL_VALIDATION_007` 拒绝，不会悄悄只给前 1000 行。没有设置它的查询照旧受下面的上限约束。
 - 一次查询最多取 `EntityQuery.DefaultMaxTake`（1000）行。上限是存储一侧的容量约束，调用方事先不知道，传了更大的页大小是能改正的输入：构造查询时（`Page(skip, take)`、`with { Take = … }`）抛出携带 `PERSISTENCE_VALIDATION_005` 的 `FrameworkException`；Transaction 阶段的 `UnitOfWorkMiddleware` 回滚并把它转为同码的 VALIDATION 结果（HTTP 400、gRPC `InvalidArgument`，消息键 `persistence.query.take_exceeded`，参数 `take` 为请求的条数、`max` 为上限），不经 Observe 阶段包成 `KERNEL_UNEXPECTED_001`。
 - 转换只在 Transaction 阶段里：查询在它之外构造（管道外的后台代码、Transaction 之前的阶段）时仍以异常抛出——那里的取出条数由代码给出，超限是编程错误。框架自己的分页都不超过上限：发件箱 `BatchSize` 在选项里限 1–1000，审计查询的页大小先经 `AUDITING_VALIDATION_001` 校验，目录加载、授予、调度与工作流存储的分页取常量上限、`Math.Min(上限, 剩余)` 或查询类型里已限 1–1000 的 `Limit`；`TenantRecordStore`、`MessageTranslationStore`、`PermissionGrantRecordStore` 的列表方法把调用方的 `skip` / `take` 原样传入，超限按上一条成为结果。
 - `Skip` 为负、`Take` 小于 1 构不成查询，是编程错误，构造时抛出 `ArgumentOutOfRangeException`，不转为结果。
@@ -141,7 +192,7 @@ EF Core（10.0）：SQLite 上三个方法一律译成 `LIKE … ESCAPE '\'`（2
 
 1. 登记：`IEntityFilter<TEntity>` 是作用域服务，经 `AddEntityFilter<TEntity, TFilter>()` 登记，一个实体可以有多个。每个过滤器有名字 `Name`（不能为空白；同一个名字可以用在多个实体上，绕过时按名字），`ResolveAsync(EntityFilterContext, ct)` 给出这次的条件 `Result<EntityFilterCriteria<TEntity>>`：`Unrestricted`（不限制）、`Nothing`（不匹配任何行）或 `Where(ISpecification<TEntity>)`。上下文带作用域的服务与当前调用（经 `IInvocationAccessor`；管道外没有调用，由过滤器自己决定怎么处理）。
 2. 解析：一个作用域对每个实体类型的每个过滤器只解析一次，之后复用（一次调用一个作用域，主体与租户在调用里不变）。多个过滤器的条件取与；有一个是 `Nothing` 即不匹配任何行；全是 `Unrestricted` 即不加条件。
-3. 施加：`FindAsync`、`FindManyAsync`、`ListAsync`、`CountAsync`，以及 `UpdateAsync`、`RemoveAsync`（含批量）取当前行时都施加。不满足的行视为不存在：读不返回，写返回 `PERSISTENCE_NOTFOUND_001`，不另报越权（不透露行的存在）。`AddAsync` 不核对新实体。`IncludeDeleted` 只放开软删除，不放开过滤器。条件既要能交给查询提供器翻译，也要能内存判定：内存实现、EF Core 对已跟踪的实体都在内存里判定，只用相等、比较、`Contains`、与或非等两边都认的写法。
+3. 施加：`FindAsync`、`FindManyAsync`、`ListAsync`、`CountAsync`，以及 `UpdateAsync`、`RemoveAsync`（含批量）取当前行时都施加；按条件更新、按条件清除与锁行读取同样施加（2026-12-28 写明，ADR-0406）。不满足的行视为不存在：读不返回，写返回 `PERSISTENCE_NOTFOUND_001`，不另报越权（不透露行的存在）。`AddAsync` 不核对新实体。`IncludeDeleted` 只放开软删除，不放开过滤器。条件既要能交给查询提供器翻译，也要能内存判定：内存实现、EF Core 对已跟踪的实体都在内存里判定，只用相等、比较、`Contains`、与或非等两边都认的写法。
 4. 解析失败：过滤器返回失败（判定依赖的数据读不到等）时仓储抛出 `EntityFilterException`，携带这个错误；Transaction 阶段回滚并以该错误结束调用。既不当作不受限，也不当作空结果。管道外原样抛出。
 5. 绕过：`EntityFilters.Suspend(name, reason)` 在本作用域里暂停这个名字的过滤器，直到释放返回值；原因不能为空白。可以嵌套，计数归零才恢复。每次暂停记一条 Information 日志（过滤器名与原因），并通知容器里的每个 `IEntityFilterBypassObserver`，应用据此写审计。
 6. 直查入口：抽象层不暴露 `IQueryable`（见「不做什么」），Provider 专属包里绕开仓储直接查库的入口要施加同一组条件：SqlSugar 是工作单元的扩展 `VisibleAsync<TEntity>(filters, ct)`（`SqlSugarVisibility`），给出按实体落点选好连接、加上软删除、租户与实体过滤器条件的查询；其他 Provider 用 `EntityFilters.CriteriaAsync<TEntity>()` 取合并后的条件自己施加。
@@ -326,7 +377,7 @@ EF Core（10.0）：SQLite 上三个方法一律译成 `LIKE … ESCAPE '\'`（2
 
 ## 一致性
 
-Provider 必须继承 `RepositoryConformance` 并通过全部用例，含时间范围提示对不分表实体不过滤的用例与批量用例；实体过滤器（2026-11-30 增补，ADR-0367）：条件限制查找、批量查找、列表与计数，范围外的行更新与删除（单条与批量）返回 `PERSISTENCE_NOTFOUND_001`、存储不变，`Nothing` 什么都看不到，多个过滤器取与，按名暂停后看得到、释放后恢复并通知观察者，`IncludeDeleted` 不放开过滤器，过滤器返回失败时调用以它的错误结束、写入回滚；批量新增读己之写、批内重复标识逐项报告、批量更新刷新并发戳且过期戳按项冲突、批量删除软删 / 物理删与不存在按项报告、`FindManyAsync` 的顺序与缺失、空集合；可空值类型与 null 的相等 / 不等按存在性过滤（字面量 null、闭包里的 null 变量、左右互换、与 `HasValue` 一致，组合到别的条件里也成立）；一次查询最多取 `EntityQuery.DefaultMaxTake` 条、超过的取出条数在构造查询时以 `PERSISTENCE_VALIDATION_005` 拒绝，调用里先写入再构造超限查询的调用以该码结束、写入回滚；判空与取反嵌套在与 / 或条件里照常过滤（或条件在与条件右侧、判空或取反是或条件的左操作数、取反整个与 / 或条件、双重否定）；规约里字符串的 `Contains` / `StartsWith` / `EndsWith` 按字面匹配（实参里的 `%`、`_`、`[`、反斜杠、`!` 与单引号不是通配符、转义符或语法，闭包变量与常量一样；不断言大小写）；这三个方法与常量、闭包变量、列三种实参在 ASCII 字母的大小写上一致（全都区分或全都不区分，不断言是哪一种）；更新沿用存储的创建时间、租户与删除标记、删除不改创建时间（游离实例与读出后改过的实例两种）；两个工作单元先后新增同一标识只有一个成功、另一个返回 `PERSISTENCE_CONFLICT_002`、留下的是成功者的行；回滚的调用在存储里不留修改、并发戳与删除标记，提交前另一个工作单元读到的是旧值；只读操作里单条与批量的新增、更新、删除都返回 `PERSISTENCE_UNEXPECTED_001`、存储不变，处理器忽略拒绝而返回成功时调用仍以它结束，查询照常；只读操作在新的服务作用域里调用写操作，写入照常提交，外层仍拒绝自己的写入；同一作用域里再经管道的调用以 `PERSISTENCE_VALIDATION_002` 结束、处理器不执行；`HasTransaction` 开始前与刚开始时为假，查找、查询、计数与空批量之后仍为假，第一次写入（含结果失败的写入、批量）之后为真并保持到提交，提交与回滚之后为假，只读工作单元（设了 `ReadsPrimary` 也一样）里读、被拒绝的写入之后都为假。Provider 有直接写入入口时子类给出它（`EnsureTransaction`），用例验证它开启事务、可写工作单元里重复调用不重开、提交与回滚后复位、只读工作单元里抛出 `PERSISTENCE_UNEXPECTED_001` 且仍为假；Provider 支持命名连接时子类给出连接名（`NamedConnection`，并在配置里声明它），套件把实体 `ConformanceLease` 登记到那个连接，用例验证绑定它的工作单元开始时为假、写入后为真、提交与回滚后为假、只读时为假，业务调用里另开的绑定连接工作单元写入并提交不影响业务调用的值。没有直接写入入口、不支持命名连接的 Provider（内存实现）这两例跳过。套件以 `Testing.TestHost` 走完整管道，用自带的 Tenant 阶段中间件从 Baggage 的 `xihan.tenant` 解析租户，不依赖 MultiTenancy 子系统。
+Provider 必须继承 `RepositoryConformance` 并通过全部用例（没有实现按条件写入或锁行读取的声明不支持，跳过那几条，2026-12-28 写明，ADR-0406），含时间范围提示对不分表实体不过滤的用例与批量用例；实体过滤器（2026-11-30 增补，ADR-0367）：条件限制查找、批量查找、列表与计数，范围外的行更新与删除（单条与批量）返回 `PERSISTENCE_NOTFOUND_001`、存储不变，`Nothing` 什么都看不到，多个过滤器取与，按名暂停后看得到、释放后恢复并通知观察者，`IncludeDeleted` 不放开过滤器，过滤器返回失败时调用以它的错误结束、写入回滚；批量新增读己之写、批内重复标识逐项报告、批量更新刷新并发戳且过期戳按项冲突、批量删除软删 / 物理删与不存在按项报告、`FindManyAsync` 的顺序与缺失、空集合；可空值类型与 null 的相等 / 不等按存在性过滤（字面量 null、闭包里的 null 变量、左右互换、与 `HasValue` 一致，组合到别的条件里也成立）；一次查询最多取 `EntityQuery.DefaultMaxTake` 条、超过的取出条数在构造查询时以 `PERSISTENCE_VALIDATION_005` 拒绝，调用里先写入再构造超限查询的调用以该码结束、写入回滚；判空与取反嵌套在与 / 或条件里照常过滤（或条件在与条件右侧、判空或取反是或条件的左操作数、取反整个与 / 或条件、双重否定）；规约里字符串的 `Contains` / `StartsWith` / `EndsWith` 按字面匹配（实参里的 `%`、`_`、`[`、反斜杠、`!` 与单引号不是通配符、转义符或语法，闭包变量与常量一样；不断言大小写）；这三个方法与常量、闭包变量、列三种实参在 ASCII 字母的大小写上一致（全都区分或全都不区分，不断言是哪一种）；更新沿用存储的创建时间、租户与删除标记、删除不改创建时间（游离实例与读出后改过的实例两种）；两个工作单元先后新增同一标识只有一个成功、另一个返回 `PERSISTENCE_CONFLICT_002`、留下的是成功者的行；回滚的调用在存储里不留修改、并发戳与删除标记，提交前另一个工作单元读到的是旧值；只读操作里单条与批量的新增、更新、删除都返回 `PERSISTENCE_UNEXPECTED_001`、存储不变，处理器忽略拒绝而返回成功时调用仍以它结束，查询照常；只读操作在新的服务作用域里调用写操作，写入照常提交，外层仍拒绝自己的写入；同一作用域里再经管道的调用以 `PERSISTENCE_VALIDATION_002` 结束、处理器不执行；`HasTransaction` 开始前与刚开始时为假，查找、查询、计数与空批量之后仍为假，第一次写入（含结果失败的写入、批量）之后为真并保持到提交，提交与回滚之后为假，只读工作单元（设了 `ReadsPrimary` 也一样）里读、被拒绝的写入之后都为假。Provider 有直接写入入口时子类给出它（`EnsureTransaction`），用例验证它开启事务、可写工作单元里重复调用不重开、提交与回滚后复位、只读工作单元里抛出 `PERSISTENCE_UNEXPECTED_001` 且仍为假；Provider 支持命名连接时子类给出连接名（`NamedConnection`，并在配置里声明它），套件把实体 `ConformanceLease` 登记到那个连接，用例验证绑定它的工作单元开始时为假、写入后为真、提交与回滚后为假、只读时为假，业务调用里另开的绑定连接工作单元写入并提交不影响业务调用的值。没有直接写入入口、不支持命名连接的 Provider（内存实现）这两例跳过。常用读取、按条件写入与锁行读取（2026-12-28 增补，ADR-0406）：读全超过上限的行数且次序稳定、自带 `Skip` / `Take` 时拒绝，取第一条、有没有与字典按各自的语义；按条件更新改到的行数对、表达式按当前行计算、换了并发戳与修改时间而旧实例的更新冲突，`AsModification = false` 时两者都不变、旧实例仍能更新；更新不碰已删除的行，清除连已删除的行一起删；两者都不碰别的租户与过滤器范围外的行；受保护的列、没有条件、带排序或分页都拒绝；只读操作里返回或抛出 `PERSISTENCE_UNEXPECTED_001`、存储不变；同一工作单元里读得到改后的值，回滚后不留痕迹；两个工作单元先后锁同一行，关系型 Provider 后一个等前一个提交后读到新值，内存实现后提交的一方冲突。套件以 `Testing.TestHost` 走完整管道，用自带的 Tenant 阶段中间件从 Baggage 的 `xihan.tenant` 解析租户，不依赖 MultiTenancy 子系统。
 
 运行时数据源：支持它的 Provider 给出一个连得上的定义与一个连不上的定义（子类覆写），用例验证测试连接成功与失败（失败是 `PERSISTENCE_UNAVAILABLE_006`，错误消息与参数里没有连接串与口令）、同定义复用、定义变了替换、批量移除后 `GetAsync` 返回 `PERSISTENCE_NOTFOUND_002`；不给定义的 Provider（EF Core、内存实现）断言取用与测试连接都返回 `PERSISTENCE_UNAVAILABLE_008`，不返回空结果冒充。
 
@@ -351,5 +402,5 @@ Provider 必须继承 `RepositoryConformance` 并通过全部用例，含时间�
 
 - 不提供实体基类、审计基类或"全能仓储"。
 - 不在抽象层暴露 `IQueryable`；复杂查询由 Provider 专属包（如 `Persistence.EntityFrameworkCore` 的 `DbContext`）承担。
-- 不提供按查询条件的批量更新 / 删除（`UPDATE … WHERE`）：它绕过协议维护的审计、并发与软删除字段，由 Provider 专属包按需提供。
+- 不提供按查询条件的软删除，也不提供恢复软删除、有则改无则加、流式读取（2026-12-28 修订，ADR-0406；以前按条件的更新与删除一律不提供，应用绕开仓储直接写客户端，修改时间、并发戳与租户条件靠手写）：要软删除的先取出再 `RemoveRangeAsync`。
 - 不提供跨 Provider 的分布式事务。
