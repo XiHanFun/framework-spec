@@ -2,6 +2,10 @@
 
 按 RFC-0024「版本」：PATCH 不改规范性内容；MINOR 只增或写死以前不作规定的行为；MAJOR 改已经写明的行为、删除或线上不兼容。`v1.0.0` 之前的 rc 之间允许任何改动。每条注明对应的 XiHan.Framework ADR。
 
+## v1.7.1（2027-01-02）
+
+- PATCH：`plugin/plugin.proto` 的版权头改用统一写法，消息与字段都不变，不影响互通。
+
 ## v1.7.0（2026-12-29）
 
 - MINOR：RFC-0005 增加常用读取（读全、取第一条、有没有、按标识取成字典）与不限条数的查询，增加两项可选能力：按条件更新与清除（`UpdateWhereAsync`、`PurgeWhereAsync`，返回行数，修改时间、并发戳、租户与过滤器条件由 Provider 维护）、锁行读取（`FindForUpdateAsync`、`FindManyForUpdateAsync`）；`conventions/batch-first.md` 写明按条件写入没有逐项结果。以前写的是不提供按条件的更新与删除，由 Provider 专属包按需提供；已有的方法与行为都不变，没有实现的 Provider 报 `PERSISTENCE_UNAVAILABLE_008`，不影响互通（ADR-0406）。
